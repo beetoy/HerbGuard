@@ -18,8 +18,34 @@
                     <h1>Herbal Plants Dataset</h1>
                     <p>Manage the plant records and medicinal-use details used across HerbGuard.</p>
                 </div>
-                <a href="{{ route('admin.plants.create') }}" class="admin-button admin-button-primary">Add plant</a>
+                <div class="admin-header-actions">
+                    <a href="{{ route('admin.plants.create') }}" class="admin-button admin-button-primary">Add plant</a>
+                    <form method="GET" action="{{ route('admin.plants.export') }}" class="admin-export-form">
+                        <select name="format" aria-label="Export format">
+                            <option value="xlsx">Excel (.xlsx)</option>
+                            <option value="csv">CSV (.csv)</option>
+                            <option value="json">JSON (.json)</option>
+                        </select>
+                        <button type="submit" class="admin-button">Export</button>
+                    </form>
+                </div>
             </header>
+
+            <section class="admin-panel admin-import-panel">
+                <div>
+                    <h2>Import plant data</h2>
+                    <p>Upload CSV or Excel (.xlsx). Existing plants are updated by scientific name; new plants are added.</p>
+                </div>
+                <form method="POST" action="{{ route('admin.plants.import') }}" enctype="multipart/form-data" class="admin-import-form">
+                    @csrf
+                    <input type="file" name="dataset_file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+                    <button type="submit" class="admin-button">Import</button>
+                </form>
+                @error('dataset_file')
+                    <span class="admin-field-error">{{ $message }}</span>
+                @enderror
+                <p class="admin-import-help">Required column: <code>scientific_name</code>. Repeat a plant on multiple rows to add multiple medicinal uses.</p>
+            </section>
 
             <form method="GET" action="{{ route('admin.plants.index') }}" class="admin-toolbar admin-filter-toolbar">
                 <div class="admin-filter-search">

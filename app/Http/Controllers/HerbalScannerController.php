@@ -204,13 +204,25 @@ class HerbalScannerController extends Controller
                     // Plant identified by plant.id but NOT found in database.
                     // Use AI-assisted fallback guidance so the app still responds dynamically.
                     $fallbackGuidance = $this->generateFallbackGuidance($detectedName, $scientificName);
+                    $fallbackUse = $this->buildFallbackUse($fallbackGuidance);
 
-                    $result['plant'] = null;
-                    $result['medicinal_uses'] = [];
+                    $result['plant'] = [
+                        'id' => null,
+                        'common_name' => $detectedName ?: 'Identified herb',
+                        'scientific_name' => $scientificName,
+                        'family' => 'Not available',
+                        'local_name' => null,
+                        'habit' => 'Not available',
+                        'regions' => 'Not available',
+                        'provinces' => 'Not available',
+                        'usage_notes' => $fallbackGuidance['notes'] ?? 'Consult a healthcare professional before using this herb.',
+                        'uses' => [$fallbackUse],
+                    ];
+                    $result['medicinal_uses'] = [$fallbackUse['medicinal_use']];
                     $result['found_in_database'] = false;
                     $result['source'] = $fallbackGuidance['source'] ?? 'fallback';
                     $result['ai_guidance'] = $fallbackGuidance;
-                    $result['message'] = "Identified as '{$detectedName}' by plant.id, but not found in our herbal database. AI-assisted guidance is being provided instead.";
+                    $result['message'] = "Identified as '{$detectedName}'. Showing AI-assisted guidance because this herb has no local HerbGuard record yet.";
                 }
 
                 // Save scan to database
@@ -556,7 +568,17 @@ class HerbalScannerController extends Controller
         }
 
         try {
-            $prompt = "Return only valid JSON for the herbal plant '{$plantName}'" . ($scientificName ? " (scientific name: {$scientificName})" : '') . ". The JSON object must contain exactly these fields: duration, frequency, notes.\n- duration: integer between 7 and 30\n- frequency: one of once_daily, twice_daily, thrice_daily, every_other_day, alternate_days\n- notes: a brief sentence of up to 100 characters\nDo not include markdown, code fences, explanations, or any extra text.";
+            $plantNameJson = json_encode($plantName, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $scientificNameJson = json_encode($scientificName, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $prompt = "You are HerbGuard's cautious herbal intake assistant. Create a conservative, non-prescriptive intake reminder suggestion for an adult user when the local plant database has no matching record.\n"
+                . "Common name: {$plantNameJson}\n"
+                . "Scientific name: {$scientificNameJson}\n\n"
+                . "Return only one valid JSON object with exactly these fields:\n"
+                . "- duration: integer from 7 to 30. Use 7 when evidence is limited or safety is uncertain.\n"
+                . "- frequency: one of once_daily, twice_daily, thrice_daily, every_other_day, alternate_days. Prefer once_daily or twice_daily unless the plant is commonly used more often.\n"
+                . "- notes: one short user-facing safety note, 40 to 120 characters. Mention consulting a healthcare professional when pregnant, taking medicine, allergic, or symptoms worsen.\n\n"
+                . "Do not diagnose, promise cures, give exact dosage amounts, or recommend use for children, pregnancy, chronic illness, or emergency symptoms.\n"
+                . "Do not include markdown, code fences, explanations, or extra text.";
 
             $response = $this->callGeminiGenerateWithRetry($apiKey, $prompt);
             $data = $response->successful() ? $response->json() : null;
@@ -564,6 +586,7 @@ class HerbalScannerController extends Controller
 
             if (is_array($data)) {
                 $suggestions = $this->parseGeminiResponse($data);
+                $suggestions = $this->sanitizeGeminiSuggestions($suggestions);
             }
 
             if (empty($suggestions) && is_array($data) && $this->isGeminiTruncated($data)) {
@@ -572,6 +595,7 @@ class HerbalScannerController extends Controller
 
                 if ($retryResponse->successful()) {
                     $suggestions = $this->parseGeminiResponse($retryResponse->json());
+                    $suggestions = $this->sanitizeGeminiSuggestions($suggestions);
                 }
             }
 
@@ -593,6 +617,31 @@ class HerbalScannerController extends Controller
             'frequency' => 'twice_daily',
             'notes' => 'Consult a healthcare professional for personalized guidance about ' . ($scientificName ?: $plantName) . '.'
         ];
+    }
+
+    private function buildFallbackUse(array $guidance): array
+    {
+        $duration = max(7, min(30, intval($guidance['duration'] ?? 7)));
+        $frequency = $this->humanizeFrequency($guidance['frequency'] ?? 'once_daily');
+        $notes = $guidance['notes'] ?? 'Consult a healthcare professional before using this herb.';
+
+        return [
+            'medicinal_use' => 'AI-assisted general guidance',
+            'part_used' => 'Verify before use',
+            'preparation' => 'Confirm the plant identity and avoid self-treatment without professional guidance.',
+            'direction' => "If appropriate, track conservatively for {$duration} days, {$frequency}. {$notes}",
+        ];
+    }
+
+    private function humanizeFrequency(string $frequency): string
+    {
+        return match ($frequency) {
+            'once_daily' => 'once daily',
+            'twice_daily' => 'twice daily',
+            'thrice_daily' => 'three times daily',
+            'every_other_day', 'alternate_days' => 'every other day',
+            default => 'once daily',
+        };
     }
 
     private function callGeminiGenerateWithRetry(string $apiKey, string $prompt, int $maxRetries = 3)
@@ -642,7 +691,8 @@ class HerbalScannerController extends Controller
                 ]],
                 'generationConfig' => [
                     'temperature' => 0.0,
-                    'maxOutputTokens' => 1000
+                    'maxOutputTokens' => 256,
+                    'responseMimeType' => 'application/json'
                 ]
             ]
         );
@@ -673,6 +723,32 @@ class HerbalScannerController extends Controller
         }
 
         return $partial;
+    }
+
+    private function sanitizeGeminiSuggestions(array $suggestions): array
+    {
+        $allowedFrequencies = [
+            'once_daily',
+            'twice_daily',
+            'thrice_daily',
+            'every_other_day',
+            'alternate_days',
+        ];
+
+        if (isset($suggestions['duration'])) {
+            $suggestions['duration'] = max(7, min(30, intval($suggestions['duration'])));
+        }
+
+        if (!isset($suggestions['frequency']) || !in_array($suggestions['frequency'], $allowedFrequencies, true)) {
+            $suggestions['frequency'] = 'once_daily';
+        }
+
+        if (isset($suggestions['notes'])) {
+            $notes = trim(preg_replace('/\s+/', ' ', strip_tags((string) $suggestions['notes'])));
+            $suggestions['notes'] = mb_substr($notes, 0, 120);
+        }
+
+        return $suggestions;
     }
 
     private function cleanGeminiContent(string $content): string

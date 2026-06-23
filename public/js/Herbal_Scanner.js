@@ -250,6 +250,10 @@ async function scanImage(file, preview) {
  * Display scan results
  */
 function displayScanResults(scanData, imagePreview) {
+    if (!scanData.plant && scanData.ai_guidance) {
+        scanData = normalizeAiGuidedScan(scanData);
+    }
+
     currentImagePath = scanData.image_path;
     currentPlant = scanData.plant;
 
@@ -273,6 +277,52 @@ function displayScanResults(scanData, imagePreview) {
 
     // Show scan again button
     document.getElementById('scan-again-btn').style.display = 'flex';
+}
+
+/**
+ * Convert an identified-but-not-in-database scan into a displayable guided result.
+ */
+function normalizeAiGuidedScan(scanData) {
+    const guidance = scanData.ai_guidance || {};
+    const duration = Math.max(7, Math.min(30, parseInt(guidance.duration || 7, 10)));
+    const frequency = humanizeFrequency(guidance.frequency || 'once_daily');
+    const notes = guidance.notes || 'Consult a healthcare professional before using this herb.';
+    const fallbackUse = {
+        medicinal_use: 'AI-assisted general guidance',
+        part_used: 'Verify before use',
+        preparation: 'Confirm the plant identity and avoid self-treatment without professional guidance.',
+        direction: `If appropriate, track conservatively for ${duration} days, ${frequency}. ${notes}`,
+    };
+
+    return {
+        ...scanData,
+        plant: {
+            id: null,
+            common_name: scanData.scanned_name || 'Identified herb',
+            scientific_name: scanData.scientific_name || '',
+            family: 'Not available',
+            local_name: '',
+            habit: 'Not available',
+            regions: 'Not available',
+            provinces: 'Not available',
+            usage_notes: notes,
+            uses: [fallbackUse],
+        },
+        medicinal_uses: [fallbackUse.medicinal_use],
+        message: scanData.message || 'Showing AI-assisted guidance for this identified herb.',
+    };
+}
+
+function humanizeFrequency(frequency) {
+    const labels = {
+        once_daily: 'once daily',
+        twice_daily: 'twice daily',
+        thrice_daily: 'three times daily',
+        every_other_day: 'every other day',
+        alternate_days: 'every other day',
+    };
+
+    return labels[frequency] || 'once daily';
 }
 
 /**

@@ -211,7 +211,17 @@ class PlantController extends Controller
                 ]);
             }
 
-            $prompt = "Return only valid JSON for the herbal plant '{$plantName}' used to treat '{$medicinalUse}'. The JSON object must contain exactly these fields: duration, frequency, notes.\n- duration: integer between 7 and 30\n- frequency: one of once_daily, twice_daily, thrice_daily, every_other_day, alternate_days\n- notes: a brief sentence of up to 100 characters\nDo not include markdown, code fences, explanations, or any extra text.";
+            $plantNameJson = json_encode($plantName, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $medicinalUseJson = json_encode($medicinalUse, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $prompt = "You are HerbGuard's cautious herbal intake assistant. Create a conservative, non-prescriptive intake reminder suggestion for an adult user.\n"
+                . "Plant: {$plantNameJson}\n"
+                . "Intended use: {$medicinalUseJson}\n\n"
+                . "Return only one valid JSON object with exactly these fields:\n"
+                . "- duration: integer from 7 to 30. Use 7 when evidence is limited or safety is uncertain.\n"
+                . "- frequency: one of once_daily, twice_daily, thrice_daily, every_other_day, alternate_days. Prefer once_daily or twice_daily unless the plant is commonly used more often.\n"
+                . "- notes: one short user-facing safety note, 40 to 120 characters. Mention consulting a healthcare professional when pregnant, taking medicine, allergic, or symptoms worsen.\n\n"
+                . "Do not diagnose, promise cures, give exact dosage amounts, or recommend use for children, pregnancy, chronic illness, or emergency symptoms.\n"
+                . "Do not include markdown, code fences, explanations, or extra text.";
 
             $response = $this->callGeminiGenerateWithRetry($apiKey, $prompt);
             $data = $response->successful() ? $response->json() : null;
@@ -223,6 +233,7 @@ class PlantController extends Controller
             $suggestions = [];
             if (is_array($data)) {
                 $suggestions = $this->parseGeminiResponse($data);
+                $suggestions = $this->sanitizeGeminiSuggestions($suggestions);
             }
 
             if (empty($suggestions) && is_array($data) && $this->isGeminiTruncated($data)) {
@@ -235,6 +246,7 @@ class PlantController extends Controller
                     $retryData = $retryResponse->json();
                     \Log::info('Gemini retry parsed JSON: ' . json_encode($retryData));
                     $suggestions = $this->parseGeminiResponse($retryData);
+                    $suggestions = $this->sanitizeGeminiSuggestions($suggestions);
                 }
             }
 
@@ -334,7 +346,8 @@ class PlantController extends Controller
                 ],
                 'generationConfig' => [
                     'temperature' => 0.0,
-                    'maxOutputTokens' => 1000
+                    'maxOutputTokens' => 256,
+                    'responseMimeType' => 'application/json'
                 ]
             ]
         );
@@ -369,6 +382,32 @@ class PlantController extends Controller
         }
 
         return $partial;
+    }
+
+    private function sanitizeGeminiSuggestions(array $suggestions): array
+    {
+        $allowedFrequencies = [
+            'once_daily',
+            'twice_daily',
+            'thrice_daily',
+            'every_other_day',
+            'alternate_days',
+        ];
+
+        if (isset($suggestions['duration'])) {
+            $suggestions['duration'] = max(7, min(30, intval($suggestions['duration'])));
+        }
+
+        if (!isset($suggestions['frequency']) || !in_array($suggestions['frequency'], $allowedFrequencies, true)) {
+            $suggestions['frequency'] = 'once_daily';
+        }
+
+        if (isset($suggestions['notes'])) {
+            $notes = trim(preg_replace('/\s+/', ' ', strip_tags((string) $suggestions['notes'])));
+            $suggestions['notes'] = mb_substr($notes, 0, 120);
+        }
+
+        return $suggestions;
     }
 
     private function cleanGeminiContent(string $content): string

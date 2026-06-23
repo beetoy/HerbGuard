@@ -56,6 +56,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/', fn () => redirect()->route('admin.plants.index'))->name('index');
         Route::post('/confirm-use-removal', [PlantAdminController::class, 'confirmUseRemoval'])
             ->name('confirm-use-removal');
+        Route::post('/plants/import', [PlantAdminController::class, 'importDataset'])->name('plants.import');
+        Route::get('/plants/export', [PlantAdminController::class, 'exportDataset'])->name('plants.export');
         Route::resource('plants', PlantAdminController::class)->except(['show']);
     });
 

@@ -13,8 +13,8 @@ class PlantSeeder extends Seeder
 
     public function run(): void
     {
-        $this->command->info('Importing dataset from JSON...');
+        $this->command->info('Importing dataset...');
         $this->syncService->import();
-        $this->command->info('✅ Dataset imported successfully.');
+        $this->command->info('Dataset imported successfully.');
     }
 }

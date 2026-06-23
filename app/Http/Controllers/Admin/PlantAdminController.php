@@ -5,18 +5,22 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Plant;
 use App\Models\PlantUse;
+use App\Services\DatasetSyncService;
+use App\Services\PlantDatasetTransferService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use App\Services\DatasetSyncService;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PlantAdminController extends Controller
 {
-    public function __construct(private DatasetSyncService $syncService)
-    {
-    }
+    public function __construct(
+        private DatasetSyncService $syncService,
+        private PlantDatasetTransferService $transferService,
+    ) {}
+
     public function index(Request $request)
     {
         $search = trim((string) $request->query('search'));
@@ -64,11 +68,11 @@ class PlantAdminController extends Controller
 
     public function create()
     {
-        $plant = new Plant();
+        $plant = new Plant;
 
         return view('admin.plants.form', [
             'plant' => $plant,
-            'uses' => collect([new PlantUse()]),
+            'uses' => collect([new PlantUse]),
             'mode' => 'create',
         ]);
     }
@@ -95,7 +99,7 @@ class PlantAdminController extends Controller
 
         return view('admin.plants.form', [
             'plant' => $plant,
-            'uses' => $plant->uses->isNotEmpty() ? $plant->uses : collect([new PlantUse()]),
+            'uses' => $plant->uses->isNotEmpty() ? $plant->uses : collect([new PlantUse]),
             'mode' => 'edit',
         ]);
     }
@@ -155,6 +159,43 @@ class PlantAdminController extends Controller
             ->with('status', 'Plant removed from the dataset.');
     }
 
+    public function importDataset(Request $request)
+    {
+        $validated = $request->validate([
+            'dataset_file' => ['required', 'file', 'mimes:csv,txt,xlsx', 'max:20480'],
+        ]);
+
+        $result = $this->transferService->import($validated['dataset_file']);
+        $this->syncService->export();
+
+        $message = "Import complete: {$result['created']} created, {$result['updated']} updated";
+        if ($result['skipped'] > 0) {
+            $message .= ", {$result['skipped']} skipped";
+        }
+
+        return redirect()->route('admin.plants.index')->with('status', $message.'.');
+    }
+
+    public function exportDataset(Request $request): BinaryFileResponse
+    {
+        $format = $request->validate([
+            'format' => ['required', Rule::in(['csv', 'xlsx', 'json'])],
+        ])['format'];
+        $filename = 'herbguard-plants-'.now()->format('Y-m-d').'.'.$format;
+
+        if ($format === 'json') {
+            $this->syncService->export();
+
+            return response()->download(database_path('data/dataset.json'), $filename, [
+                'Content-Type' => 'application/json',
+            ]);
+        }
+
+        return response()
+            ->download($this->transferService->exportSpreadsheet($format), $filename)
+            ->deleteFileAfterSend(true);
+    }
+
     private function validatedData(Request $request, ?Plant $plant = null): array
     {
         $validated = $request->validate([
@@ -200,7 +241,7 @@ class PlantAdminController extends Controller
         foreach ($uses as $index => $useData) {
             $id = $useData['id'] ?? null;
 
-            if (!$id || empty($useData['_delete'])) {
+            if (! $id || empty($useData['_delete'])) {
                 continue;
             }
 
@@ -211,7 +252,7 @@ class PlantAdminController extends Controller
                 && (int) ($confirmation['use_id'] ?? 0) === (int) $id
                 && ($confirmation['expires_at'] ?? 0) > $now;
 
-            if (!$isValid) {
+            if (! $isValid) {
                 $errors["uses.{$index}._delete"] = 'Confirm this removal with your admin password again.';
             }
         }
@@ -226,7 +267,7 @@ class PlantAdminController extends Controller
         $confirmations = $request->session()->get('admin_use_removal_confirmations', []);
 
         foreach ($uses as $useData) {
-            if (!empty($useData['_delete_token'])) {
+            if (! empty($useData['_delete_token'])) {
                 unset($confirmations[$useData['_delete_token']]);
             }
         }
@@ -238,7 +279,7 @@ class PlantAdminController extends Controller
     {
         foreach ($uses as $useData) {
             $id = $useData['id'] ?? null;
-            $delete = !empty($useData['_delete']);
+            $delete = ! empty($useData['_delete']);
 
             $payload = [
                 'medicinal_use' => $this->nullableText($useData['medicinal_use'] ?? null),
@@ -249,10 +290,11 @@ class PlantAdminController extends Controller
 
             if ($id && $delete) {
                 $plant->uses()->whereKey($id)->delete();
+
                 continue;
             }
 
-            if (!$payload['medicinal_use']) {
+            if (! $payload['medicinal_use']) {
                 continue;
             }
 
