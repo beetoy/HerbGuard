@@ -171,6 +171,7 @@ class HerbalScannerController extends Controller
                         'habit' => $plant->habit,
                         'regions' => $plant->regions,
                         'provinces' => $plant->provinces,
+                        'usage_notes' => $plant->usage_notes,
                         'uses' => $plant->uses->map(function ($use) {
                             return [
                                 'medicinal_use' => $use->medicinal_use,
@@ -586,10 +587,9 @@ class HerbalScannerController extends Controller
 
             if (is_array($data)) {
                 $suggestions = $this->parseGeminiResponse($data);
-                $suggestions = $this->sanitizeGeminiSuggestions($suggestions);
             }
 
-            if (empty($suggestions) && is_array($data) && $this->isGeminiTruncated($data)) {
+            if (is_array($data) && $this->isGeminiTruncated($data) && !isset($suggestions['duration'], $suggestions['frequency'], $suggestions['notes'])) {
                 $retryPrompt = "The previous response was cut off. Continue the JSON object and return only valid JSON with duration, frequency, and notes. Partial output:\n" . ($data['candidates'][0]['content']['parts'][0]['text'] ?? '');
                 $retryResponse = $this->callGeminiGenerateWithRetry($apiKey, $retryPrompt);
 
@@ -599,12 +599,14 @@ class HerbalScannerController extends Controller
                 }
             }
 
+            $suggestions = $this->sanitizeGeminiSuggestions($suggestions);
+
             if (!empty($suggestions) && isset($suggestions['duration'], $suggestions['frequency'])) {
                 return [
                     'source' => 'ai',
                     'duration' => intval($suggestions['duration']) ?: 7,
                     'frequency' => $suggestions['frequency'],
-                    'notes' => $suggestions['notes'] ?? 'Consult a healthcare professional for personalized guidance.'
+                    'notes' => ($suggestions['notes'] ?? '') ?: 'Consult a healthcare professional for personalized guidance.'
                 ];
             }
         } catch (\Exception $e) {
@@ -691,8 +693,7 @@ class HerbalScannerController extends Controller
                 ]],
                 'generationConfig' => [
                     'temperature' => 0.0,
-                    'maxOutputTokens' => 256,
-                    'responseMimeType' => 'application/json'
+                    'maxOutputTokens' => 1024
                 ]
             ]
         );
@@ -715,7 +716,7 @@ class HerbalScannerController extends Controller
         if (preg_match('/"duration"\s*:\s*(\d+)/', $cleaned, $match)) {
             $partial['duration'] = intval($match[1]);
         }
-        if (preg_match('/"frequency"\s*:\s*"([^"]+)"/', $cleaned, $match)) {
+        if (preg_match('/"frequency"\s*:\s*"([^"]+)"?/', $cleaned, $match)) {
             $partial['frequency'] = $match[1];
         }
         if (preg_match('/"notes"\s*:\s*"([^"]*)"/', $cleaned, $match)) {
@@ -739,6 +740,33 @@ class HerbalScannerController extends Controller
             $suggestions['duration'] = max(7, min(30, intval($suggestions['duration'])));
         }
 
+        if (isset($suggestions['frequency'])) {
+            $frequency = strtolower(trim((string) $suggestions['frequency']));
+            $frequency = preg_replace('/[\s-]+/', '_', $frequency);
+
+            $frequencyMap = [
+                'once' => 'once_daily',
+                'once_a_day' => 'once_daily',
+                'once_per_day' => 'once_daily',
+                'daily' => 'once_daily',
+                'twice' => 'twice_daily',
+                'twice_a_day' => 'twice_daily',
+                'twice_per_day' => 'twice_daily',
+                'two_times_daily' => 'twice_daily',
+                '2_times_daily' => 'twice_daily',
+                'thrice' => 'thrice_daily',
+                'three_times_daily' => 'thrice_daily',
+                '3_times_daily' => 'thrice_daily',
+                'every_other' => 'every_other_day',
+                'every_other_day' => 'every_other_day',
+                'alternate' => 'alternate_days',
+                'alternate_day' => 'alternate_days',
+                'alternate_days' => 'alternate_days',
+            ];
+
+            $suggestions['frequency'] = $frequencyMap[$frequency] ?? $frequency;
+        }
+
         if (!isset($suggestions['frequency']) || !in_array($suggestions['frequency'], $allowedFrequencies, true)) {
             $suggestions['frequency'] = 'once_daily';
         }
@@ -746,6 +774,9 @@ class HerbalScannerController extends Controller
         if (isset($suggestions['notes'])) {
             $notes = trim(preg_replace('/\s+/', ' ', strip_tags((string) $suggestions['notes'])));
             $suggestions['notes'] = mb_substr($notes, 0, 120);
+        }
+        if (empty($suggestions['notes'])) {
+            $suggestions['notes'] = 'Consult a healthcare professional for personalized guidance.';
         }
 
         return $suggestions;

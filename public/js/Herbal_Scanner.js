@@ -22,6 +22,7 @@ const scanAgainBtn = document.getElementById('scan-again-btn');
 let currentPlant = null;
 let currentImagePath = null;
 let selectedTrackUse = null;
+let selectedTrackUseDetails = null;
 let cameraStream = null;
 
 /**
@@ -518,6 +519,7 @@ function selectMedicinalUse(medicinalUseName, index) {
 
     // Store the selected use
     selectedTrackUse = medicinalUseName;
+    selectedTrackUseDetails = (currentPlant?.uses || [])[index] || null;
     sessionStorage.setItem('intakeMedicinalUse', medicinalUseName);
     updateTrackMedicineButton();
 }
@@ -568,6 +570,27 @@ function openTrackMedicinePage() {
     const plantName = currentPlant.common_name || currentPlant.scientific_name || '';
     sessionStorage.setItem('intakePlantName', plantName);
     sessionStorage.setItem('intakeMedicinalUse', selectedTrackUse);
+
+    if (selectedTrackUseDetails) {
+        const guidance = {};
+
+        if (selectedTrackUseDetails.preparation) {
+            guidance.preparation = selectedTrackUseDetails.preparation;
+        }
+
+        if (selectedTrackUseDetails.direction) {
+            guidance.direction = selectedTrackUseDetails.direction;
+        }
+
+        if (currentPlant.usage_notes) {
+            guidance.notes = currentPlant.usage_notes;
+        }
+
+        if (Object.keys(guidance).length > 0) {
+            sessionStorage.setItem('intakeAiGuidance', JSON.stringify(guidance));
+        }
+    }
+
     window.location.href = window.scannerRoutes.herbalIntake;
 }
 
@@ -587,6 +610,7 @@ function resetScanner() {
     currentPlant = null;
     currentImagePath = null;
     selectedTrackUse = null;
+    selectedTrackUseDetails = null;
 
     // Clear session storage for medicinal use
     sessionStorage.removeItem('intakeMedicinalUse');

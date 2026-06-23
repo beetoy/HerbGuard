@@ -17,13 +17,17 @@ class IntakeController extends Controller
         $validated = $request->validate([
             'herb_name' => 'required|string',
             'medicinal_use' => 'required|string',
-            'start_date' => 'required|date',
+            'start_date' => 'nullable|date',
             'duration_days' => 'required|integer|min:1',
             'frequency' => 'required|string',
             'preparation' => 'nullable|string',
             'direction' => 'nullable|string',
             'notes' => 'nullable|string',
         ]);
+        // Use provided start_date or default to today
+        if (empty($validated['start_date'])) {
+            $validated['start_date'] = Carbon::today()->toDateString();
+        }
 
         $intake = Intake::create([
             'user_id' => auth()->id(),
@@ -125,13 +129,19 @@ class IntakeController extends Controller
         $validated = $request->validate([
             'herb_name' => 'sometimes|string',
             'medicinal_use' => 'sometimes|string',
-            'start_date' => 'sometimes|date',
+            'start_date' => 'nullable|date',
             'duration_days' => 'sometimes|integer|min:1',
             'frequency' => 'sometimes|string',
             'preparation' => 'nullable|string',
             'direction' => 'nullable|string',
             'notes' => 'nullable|string',
+            'completed_dates' => 'nullable|array',
+            'completed_dates.*' => 'date',
         ]);
+        // Only update start_date if explicitly provided
+        if (empty($validated['start_date'])) {
+            unset($validated['start_date']);
+        }
 
         $intake->update($validated);
 
@@ -139,6 +149,33 @@ class IntakeController extends Controller
             'success' => true,
             'message' => 'Intake record updated successfully',
             'intake' => $intake,
+        ]);
+    }
+
+    public function updateCompletedDates(Request $request, $id)
+    {
+        $intake = Intake::where('user_id', auth()->id())->findOrFail($id);
+
+        $validated = $request->validate([
+            'completed_dates' => 'nullable|array',
+            'completed_dates.*' => 'date_format:Y-m-d',
+        ]);
+
+        $completedDates = collect($validated['completed_dates'] ?? [])
+            ->map(fn ($date) => Carbon::parse($date)->toDateString())
+            ->unique()
+            ->sort()
+            ->values()
+            ->toArray();
+
+        $intake->update([
+            'completed_dates' => $completedDates,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Completed dates updated successfully',
+            'completed_dates' => $completedDates,
         ]);
     }
 }

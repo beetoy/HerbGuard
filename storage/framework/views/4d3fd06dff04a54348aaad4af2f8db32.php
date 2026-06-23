@@ -105,9 +105,9 @@
                                 <line x1="12" y1="8" x2="12" y2="12"></line>
                                 <line x1="12" y1="16" x2="12.01" y2="16"></line>
                             </svg>
-                            <h3>Plant Not Found</h3>
-                            <p>The detected herb "<span id="detected-name-not-found"></span>" is not in our database.</p>
-                            <p>Try scanning another herb to see our available plants.</p>
+                            <h3>Guidance Unavailable</h3>
+                            <p>We detected "<span id="detected-name-not-found"></span>", but could not generate guidance for it.</p>
+                            <p>Please try another clear photo or consult a healthcare professional before using the herb.</p>
                         </div>
 
                         <div id="plant-found" class="plant-found" style="display: none;">

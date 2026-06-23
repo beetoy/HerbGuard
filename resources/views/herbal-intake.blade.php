@@ -30,7 +30,6 @@
                                     <span id="form-title">Add New Intake Record</span>
                                 </h2>
                                 <div class="modal-header-actions">
-                                    <button class="btn-reset" id="btn-reset-form" style="display: none;" onclick="resetIntakeForm()">Reset Form</button>
                                     <button class="modal-close-btn" type="button" onclick="closeIntakeModal()" aria-label="Close form">×</button>
                                 </div>
                             </div>
@@ -114,6 +113,28 @@
                                     </div>
                                 </form>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-overlay hidden" id="delete-intake-modal" onclick="handleDeleteModalBackdropClick(event)">
+                    <div class="delete-modal-card" onclick="event.stopPropagation()">
+                        <h2>Delete intake record?</h2>
+                        <p id="delete-intake-message">This intake record will be permanently removed.</p>
+                        <div class="delete-modal-actions">
+                            <button type="button" class="delete-modal-btn delete-modal-btn-cancel" onclick="closeDeleteIntakeModal()">Cancel</button>
+                            <button type="button" class="delete-modal-btn delete-modal-btn-danger" id="btn-confirm-delete-intake">Delete Intake</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-overlay hidden" id="dose-completion-modal" onclick="handleDoseModalBackdropClick(event)">
+                    <div class="delete-modal-card" onclick="event.stopPropagation()">
+                        <h2 id="dose-completion-title">Mark dose?</h2>
+                        <p id="dose-completion-message">Confirm this dose status change.</p>
+                        <div class="dose-modal-actions">
+                            <button type="button" class="dose-modal-btn dose-modal-btn-cancel" onclick="closeDoseCompletionModal()">Cancel</button>
+                            <button type="button" class="dose-modal-btn dose-modal-btn-confirm" id="btn-confirm-dose-completion">Confirm</button>
                         </div>
                     </div>
                 </div>

@@ -81,6 +81,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/api/intakes', [IntakeController::class, 'store'])->name('intakes.store');
     Route::get('/api/intakes', [IntakeController::class, 'index'])->name('intakes.index');
     Route::put('/api/intakes/{id}', [IntakeController::class, 'update'])->name('intakes.update');
+    Route::patch('/api/intakes/{id}/completed-dates', [IntakeController::class, 'updateCompletedDates'])->name('intakes.completed-dates');
     Route::delete('/api/intakes/{id}', [IntakeController::class, 'destroy'])->name('intakes.destroy');
 
     // Notification routes

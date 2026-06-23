@@ -17,11 +17,13 @@ class Intake extends Model
         'preparation',
         'direction',
         'notes',
+        'completed_dates',
     ];
 
     protected $casts = [
-        'start_date' => 'date',
+        'start_date' => 'date:Y-m-d',
         'duration_days' => 'integer',
+        'completed_dates' => 'array',
     ];
 
     public function user(): BelongsTo
@@ -31,7 +33,7 @@ class Intake extends Model
 
     public function getEndDateAttribute()
     {
-        return $this->start_date->addDays($this->duration_days);
+        return $this->start_date->copy()->addDays(max(0, $this->duration_days - 1));
     }
 
     public function getIsActiveAttribute()

@@ -8,6 +8,7 @@ let currentPage = 1;
 let totalPages = 1;
 const itemsPerPage = 20;
 let currentFilterType = 'all'; // 'all', 'found', 'not-found'
+let pendingDeleteScanId = null;
 
 /**
  * Initialize the scan history page
@@ -40,6 +41,22 @@ function initializeEventListeners() {
 
     if (nextBtn) {
         nextBtn.addEventListener('click', nextPage);
+    }
+
+    const deleteCancelBtn = document.getElementById('delete-scan-cancel-btn');
+    const deleteCloseBtn = document.getElementById('delete-scan-close-btn');
+    const deleteConfirmBtn = document.getElementById('delete-scan-confirm-btn');
+    const deleteModal = document.getElementById('delete-scan-modal');
+
+    if (deleteCancelBtn) deleteCancelBtn.addEventListener('click', closeDeleteScanModal);
+    if (deleteCloseBtn) deleteCloseBtn.addEventListener('click', closeDeleteScanModal);
+    if (deleteConfirmBtn) deleteConfirmBtn.addEventListener('click', confirmDeleteScan);
+    if (deleteModal) {
+        deleteModal.addEventListener('click', function (event) {
+            if (event.target === deleteModal || event.target.classList.contains('modal-overlay')) {
+                closeDeleteScanModal();
+            }
+        });
     }
 }
 
@@ -473,9 +490,46 @@ window.addEventListener('keydown', function (event) {
  * Delete a scan
  */
 function deleteScan(scanId) {
-    if (!confirm('Are you sure you want to delete this scan?')) {
-        return;
+    const scan = allScans.find(s => String(s.id) === String(scanId));
+    pendingDeleteScanId = scanId;
+
+    const message = document.getElementById('delete-scan-message');
+    if (message) {
+        const scanName = scan?.scanned_name || 'this scan';
+        message.textContent = `Delete ${scanName} from your scan history? This cannot be undone.`;
     }
+
+    openDeleteScanModal();
+}
+
+function openDeleteScanModal() {
+    const modal = document.getElementById('delete-scan-modal');
+    if (!modal) return;
+    modal.classList.add('modal-active');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeDeleteScanModal() {
+    const modal = document.getElementById('delete-scan-modal');
+    if (!modal) return;
+    modal.classList.remove('modal-active');
+    document.body.style.overflow = 'auto';
+    pendingDeleteScanId = null;
+}
+
+function setButtonLoading(button, text, isLoading = true) {
+    if (!button) return;
+    button.disabled = isLoading;
+    button.textContent = text;
+}
+
+function confirmDeleteScan() {
+    if (!pendingDeleteScanId) return;
+
+    const scanId = pendingDeleteScanId;
+    const confirmButton = document.getElementById('delete-scan-confirm-btn');
+    const originalText = confirmButton?.textContent || 'Delete Scan';
+    setButtonLoading(confirmButton, 'Deleting...');
 
     fetch(`/api/herbal-scanner/scans/${scanId}`, {
         method: 'DELETE',
@@ -488,6 +542,7 @@ function deleteScan(scanId) {
         .then(data => {
             if (data.success) {
                 showNotification('Scan deleted successfully');
+                closeDeleteScanModal();
                 // Remove from allScans array
                 allScans = allScans.filter(s => s.id != scanId);
                 renderScanHistory(allScans);
@@ -499,6 +554,9 @@ function deleteScan(scanId) {
         .catch(error => {
             console.error('Error deleting scan:', error);
             showNotification('Error deleting scan', 'error');
+        })
+        .finally(() => {
+            setButtonLoading(confirmButton, originalText, false);
         });
 }
 

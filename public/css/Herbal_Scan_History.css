@@ -109,6 +109,60 @@
     color: var(--text);
 }
 
+.scan-delete-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+}
+
+.scan-delete-btn {
+    min-width: 112px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.scan-delete-btn:hover {
+    transform: translateY(-1px);
+}
+
+.scan-delete-btn:disabled {
+    cursor: wait;
+    opacity: 0.7;
+    transform: none;
+}
+
+.scan-delete-btn-cancel {
+    background: var(--surface);
+    color: var(--text);
+}
+
+.scan-delete-btn-cancel:hover {
+    background: var(--card);
+    border-color: var(--muted);
+}
+
+.scan-delete-btn-danger {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+}
+
+.scan-delete-btn-danger:hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+}
+
 /* --- Loading Container --- */
 .loading-container {
     display: flex;

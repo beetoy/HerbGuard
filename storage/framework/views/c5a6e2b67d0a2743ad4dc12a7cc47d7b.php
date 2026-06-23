@@ -95,6 +95,24 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Delete Scan Confirmation Modal -->
+            <div id="delete-scan-modal" class="modal">
+                <div class="modal-overlay"></div>
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title">Delete scan?</h2>
+                        <button type="button" class="modal-close" id="delete-scan-close-btn" aria-label="Close">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="modal-text" id="delete-scan-message">This scan will be permanently removed from your history.</p>
+                    </div>
+                    <div class="scan-delete-actions">
+                        <button type="button" class="scan-delete-btn scan-delete-btn-cancel" id="delete-scan-cancel-btn">Cancel</button>
+                        <button type="button" class="scan-delete-btn scan-delete-btn-danger" id="delete-scan-confirm-btn">Delete Scan</button>
+                    </div>
+                </div>
+            </div>
         </div>
     </main>
 

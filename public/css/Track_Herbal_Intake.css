@@ -153,6 +153,146 @@
     padding-right: 1rem;
 }
 
+.delete-modal-card {
+    width: min(100%, 420px);
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+    padding: 1.5rem;
+    animation: slideInRight 0.25s ease-out;
+}
+
+.delete-modal-card h2 {
+    margin: 0 0 0.5rem;
+    color: var(--text);
+    font-size: 18px;
+}
+
+.delete-modal-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.delete-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+.delete-modal-btn {
+    min-width: 112px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.delete-modal-btn:hover {
+    transform: translateY(-1px);
+}
+
+.delete-modal-btn:disabled {
+    cursor: wait;
+    opacity: 0.7;
+    transform: none;
+}
+
+.delete-modal-btn-cancel {
+    background: var(--surface);
+    color: var(--text);
+}
+
+.delete-modal-btn-cancel:hover {
+    background: var(--card);
+    border-color: var(--muted);
+}
+
+.delete-modal-btn-danger {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+}
+
+.delete-modal-btn-danger:hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+}
+
+.dose-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+.dose-modal-btn {
+    min-width: 132px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.dose-modal-btn:hover {
+    transform: translateY(-1px);
+}
+
+.dose-modal-btn:disabled {
+    cursor: wait;
+    opacity: 0.7;
+    transform: none;
+}
+
+.dose-modal-btn-cancel {
+    background: var(--surface);
+    color: var(--text);
+}
+
+.dose-modal-btn-cancel:hover {
+    background: var(--card);
+    border-color: var(--muted);
+}
+
+.dose-modal-btn-confirm {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0C0D0A;
+}
+
+.dose-modal-btn-confirm:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+
+.dose-modal-btn-warning {
+    background: #d97706;
+    border-color: #d97706;
+    color: #fff;
+}
+
+.dose-modal-btn-warning:hover {
+    background: #b45309;
+    border-color: #b45309;
+}
+
 .modal-header-actions {
     display: flex;
     align-items: center;
@@ -277,7 +417,8 @@ body.modal-open {
 
 .btn-primary,
 .btn-secondary,
-.btn-reset {
+.btn-reset,
+.btn-danger {
     padding: 0.75rem 1.5rem;
     border: none;
     border-radius: var(--radius);
@@ -286,6 +427,15 @@ body.modal-open {
     cursor: pointer;
     transition: all 0.3s ease;
     white-space: nowrap;
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-danger:disabled,
+.action-btn:disabled {
+    cursor: wait;
+    opacity: 0.7;
+    transform: none;
 }
 
 .btn-primary {
@@ -308,6 +458,15 @@ body.modal-open {
 
 .btn-secondary:hover {
     background: var(--surface);
+}
+
+.btn-danger {
+    background: var(--danger);
+    color: #fff;
+}
+
+.btn-danger:hover {
+    background: #b91c1c;
 }
 
 .btn-reset {
@@ -976,6 +1135,28 @@ body.modal-open {
 .day-done-btn.completed:hover {
     background: var(--accent-hover);
     border-color: var(--accent-hover);
+}
+
+.today-dose-btn {
+    min-width: 180px;
+}
+
+.today-dose-note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.day-done-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+    transform: none;
+}
+
+.day-done-btn:disabled:hover {
+    border-color: var(--border);
+    color: var(--text);
+    transform: none;
 }
 
 .empty-state {

@@ -8,6 +8,8 @@ let plantList = [];
 let currentPlantUses = [];
 let plantCache = {}; // Cache for plant data from API
 let currentViewMode = 'chronological'; // 'chronological' or 'by-illness'
+let pendingDeleteRecordId = null;
+let pendingDoseCompletion = null;
 
 // Retry utility function
 async function fetchWithRetry(url, options = {}, maxRetries = 3, delayMs = 1000) {
@@ -46,6 +48,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Check if plant name was passed from Herbal Plants page
     const plantName = sessionStorage.getItem('intakePlantName');
+    const transferredGuidance = readTransferredIntakeGuidance();
     let preFillMedicinalUse = null;
     
     if (plantName) {
@@ -64,12 +67,54 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Fetch and update plant usage data
         fetchAndFillHerbData(plantName, preFillMedicinalUse).then(() => {
+            applyTransferredIntakeGuidance(transferredGuidance);
+            if (preFillMedicinalUse && !document.getElementById('intake-notes')?.value.trim()) {
+                generateAndFillIntakeSuggestions(plantName, preFillMedicinalUse);
+            }
             setTimeout(() => {
                 openIntakeModal();
             }, 100);
         });
     }
 });
+
+function readTransferredIntakeGuidance() {
+    const rawGuidance = sessionStorage.getItem('intakeAiGuidance');
+    sessionStorage.removeItem('intakeAiGuidance');
+
+    if (!rawGuidance) {
+        return null;
+    }
+
+    try {
+        return JSON.parse(rawGuidance);
+    } catch (error) {
+        console.warn('Invalid transferred intake guidance:', error);
+        return null;
+    }
+}
+
+function applyTransferredIntakeGuidance(guidance) {
+    if (!guidance) {
+        return;
+    }
+
+    const prepField = document.getElementById('intake-preparation');
+    const directionField = document.getElementById('intake-direction');
+    const notesField = document.getElementById('intake-notes');
+
+    if (prepField && guidance.preparation) {
+        prepField.value = guidance.preparation;
+    }
+
+    if (directionField && guidance.direction) {
+        directionField.value = guidance.direction;
+    }
+
+    if (notesField && guidance.notes) {
+        notesField.value = guidance.notes;
+    }
+}
 
 // Initialize form listeners
 function initializeForm() {
@@ -100,9 +145,18 @@ function initializeForm() {
         });
     }
 
+    const confirmDeleteButton = document.getElementById('btn-confirm-delete-intake');
+    if (confirmDeleteButton) {
+        confirmDeleteButton.addEventListener('click', confirmDeleteIntakeRecord);
+    }
+
+    const confirmDoseButton = document.getElementById('btn-confirm-dose-completion');
+    if (confirmDoseButton) {
+        confirmDoseButton.addEventListener('click', confirmDoseCompletion);
+    }
+
     // Set today's date as default
-    const today = new Date();
-    document.getElementById('intake-start-date').valueAsDate = today;
+    setInitialDate();
 }
 
 function openIntakeModal() {
@@ -410,6 +464,7 @@ function selectTreatment(useName) {
     document.getElementById('intake-preparation').value = use.preparation || '';
     document.getElementById('intake-direction').value = use.direction || '';
     document.getElementById('intake-notes').value = document.getElementById('intake-notes').value || '';
+    showNotification(`Selected "${use.medicinal_use || useName}"`, 'success');
     
     // Generate AI suggestions for duration, frequency, and notes
     const herbName = document.getElementById('intake-herb').value.trim();
@@ -511,6 +566,9 @@ function validateIntakeForm() {
     }
     if (!startDate) {
         errors.startDate = 'Start date must not be empty';
+    } else if (!currentEditingId && startDate < getTodayDateString()) {
+        // Only enforce future date for new records, not when editing existing ones
+        errors.startDate = 'Start date must be today or later';
     }
     if (!duration || parseInt(duration) <= 0) {
         errors.duration = 'Duration must be a positive number';
@@ -531,7 +589,7 @@ function validateIntakeForm() {
 }
 
 // Save intake record
-function saveIntakeRecord(e) {
+async function saveIntakeRecord(e) {
     e.preventDefault();
 
     if (!validateIntakeForm()) {
@@ -567,7 +625,7 @@ function saveIntakeRecord(e) {
         herb: herb,
         medicinalUse: medicinalUse,
         startDate: startDate,
-        endDate: endDate.toISOString().split('T')[0],
+        endDate: addDaysToDate(startDate, duration - 1),
         duration: duration,
         frequency: frequency,
         notes: notes,
@@ -578,45 +636,54 @@ function saveIntakeRecord(e) {
         updatedAt: new Date().toISOString()
     };
 
-    // Save to database via API (single source of truth)
-    saveIntakeToDatabase({
-        herb_name: herb,
-        medicinal_use: medicinalUse,
-        start_date: startDate,
-        duration_days: duration,
-        frequency: frequency,
-        preparation: preparation,
-        direction: direction,
-        notes: notes
-    });
+    const saveButton = document.getElementById('btn-save-intake');
+    const originalText = saveButton.textContent;
+    setButtonLoading(saveButton, recordId ? 'Updating...' : 'Saving...');
 
-    showNotification(recordId ? 'Intake record updated successfully!' : 'Intake record added successfully!');
+    try {
+        await saveIntakeToDatabase({
+            herb_name: herb,
+            medicinal_use: medicinalUse,
+            start_date: startDate,
+            duration_days: duration,
+            frequency: frequency,
+            preparation: preparation,
+            direction: direction,
+            notes: notes
+        }, recordId);
 
-    resetIntakeForm();
-    loadIntakeRecords();
+        showNotification(recordId ? 'Intake record updated successfully!' : 'Intake record added successfully!');
+        resetIntakeForm();
+        await loadIntakeRecords();
+    } catch (error) {
+        console.error('Error saving intake after retries:', error);
+        showNotification('Unable to save intake record. Please try again.', 'error');
+    } finally {
+        setButtonLoading(saveButton, originalText, false);
+    }
 }
 
 // Save intake to database
-function saveIntakeToDatabase(data) {
+async function saveIntakeToDatabase(data, recordId = null) {
     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-    
-    fetchWithRetry('/api/intakes', {
-        method: 'POST',
+    const url = recordId ? `/api/intakes/${recordId}` : '/api/intakes';
+    const method = recordId ? 'PUT' : 'POST';
+
+    const response = await fetchWithRetry(url, {
+        method: method,
         headers: {
             'Content-Type': 'application/json',
             'X-CSRF-TOKEN': token
         },
         body: JSON.stringify(data)
-    })
-    .then(response => response.json())
-    .then(result => {
-        if (result.success) {
-            console.log('✓ Intake saved to database:', result.intake);
-        } else {
-            console.error('Error saving intake:', result.message);
-        }
-    })
-    .catch(error => console.error('Error saving to database after retries:', error));
+    });
+
+    const result = await response.json();
+    if (!result.success) {
+        throw new Error(result.message || 'Error saving intake');
+    }
+
+    return result;
 }
 
 // Reset form
@@ -624,7 +691,6 @@ function resetIntakeForm() {
     document.getElementById('intake-form').reset();
     document.getElementById('intake-id').value = '';
     document.getElementById('form-title').textContent = 'Add New Intake Record';
-    document.getElementById('btn-reset-form').style.display = 'none';
     document.getElementById('btn-save-intake').textContent = 'Save Intake Record';
     currentEditingId = null;
 
@@ -636,47 +702,52 @@ function resetIntakeForm() {
 
 // Set initial date to today
 function setInitialDate() {
-    const today = new Date();
-    document.getElementById('intake-start-date').valueAsDate = today;
+    const startDateInput = document.getElementById('intake-start-date');
+    const today = getTodayDateString();
+
+    // Only enforce min=today for new records
+    if (!currentEditingId) {
+        startDateInput.min = today;
+        if (!startDateInput.value || startDateInput.value < today) {
+            startDateInput.value = today;
+        }
+    } else {
+        // Allow any date when editing
+        startDateInput.removeAttribute('min');
+    }
 }
 
 // Load intake records from database
-function loadIntakeRecords() {
-    // Fetch from database API with retry
-    fetchWithRetry('/api/intakes')
-        .then(response => response.json())
-        .then(dbRecords => {
-            // Convert database records to the format used in the UI
-            const convertedRecords = dbRecords.map(record => ({
-                id: record.id.toString(),
-                herb: record.herb_name,
-                medicinalUse: record.medicinal_use,
-                startDate: record.start_date,
-                endDate: new Date(new Date(record.start_date).getTime() + (record.duration_days - 1) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-                duration: record.duration_days,
-                frequency: record.frequency,
-                preparation: record.preparation,
-                direction: record.direction,
-                notes: record.notes,
-                completedDates: [],
-                createdAt: record.created_at,
-                updatedAt: record.updated_at
-            }));
-            
-            // Load only from database (single source of truth)
-            intakeRecords = convertedRecords;
-            
-            // Clear old localStorage data to prevent duplication
-            localStorage.removeItem('herbguard_intakes');
-            
-            renderIntakeList();
-            renderCalendar();
-        })
-        .catch(error => {
-            console.error('Error loading intakes from database after retries:', error);
-            // Show error notification but don't fallback to empty
-            showNotification('Unable to load intake records. Please check your connection and try again.', 'error');
-        });
+async function loadIntakeRecords() {
+    try {
+        const response = await fetchWithRetry('/api/intakes');
+        const dbRecords = await response.json();
+        const convertedRecords = dbRecords.map(record => ({
+            id: record.id.toString(),
+            herb: record.herb_name,
+            medicinalUse: record.medicinal_use,
+            startDate: normalizeDateForInput(record.start_date) || getTodayDateString(),
+            endDate: addDaysToDate(normalizeDateForInput(record.start_date) || getTodayDateString(), record.duration_days - 1),
+            duration: record.duration_days,
+            frequency: record.frequency,
+            preparation: record.preparation,
+            direction: record.direction,
+            notes: record.notes,
+            completedDates: Array.isArray(record.completed_dates) ? record.completed_dates : [],
+            createdAt: record.created_at,
+            updatedAt: record.updated_at
+        }));
+
+        intakeRecords = convertedRecords;
+        localStorage.removeItem('herbguard_intakes');
+        renderIntakeList();
+        renderCalendar();
+    } catch (error) {
+        console.error('Error loading intakes from database after retries:', error);
+        showNotification('Unable to load intake records. Please check your connection and try again.', 'error');
+    }
+
+    return;
 }
 
 // Render intake records list
@@ -820,32 +891,101 @@ function switchViewMode(mode) {
 
 // Generate "Done" buttons for each day in the duration
 function generateDailyDoneButtons(record) {
-    let html = '';
-    const startDate = new Date(record.startDate);
     const completedDates = record.completedDates || [];
+    const todayStr = getTodayDateString();
+    const today = new Date(`${todayStr}T00:00:00`);
+    const start = new Date(`${normalizeDateForInput(record.startDate)}T00:00:00`);
+    const end = new Date(`${normalizeDateForInput(record.endDate)}T00:00:00`);
 
-    for (let i = 0; i < record.duration; i++) {
-        const currentDate = new Date(startDate);
-        currentDate.setDate(currentDate.getDate() + i);
-        const dateStr = currentDate.toISOString().split('T')[0];
-        const isCompleted = completedDates.includes(dateStr);
-        const dayNumber = i + 1;
-
-        html += `
-            <button 
-                class="day-done-btn ${isCompleted ? 'completed' : ''}" 
-                title="${formatDate(dateStr)}"
-                onclick="toggleDayCompletion('${record.id}', '${dateStr}')">
-                Day ${dayNumber}
-            </button>
-        `;
+    if (today < start) {
+        return '<p class="today-dose-note">This intake has not started yet.</p>';
     }
 
-    return html;
+    if (today > end) {
+        return '<p class="today-dose-note">This intake schedule has ended.</p>';
+    }
+
+    if (!isRecordScheduledOnDate(record, todayStr)) {
+        return '<p class="today-dose-note">No dose is scheduled for today.</p>';
+    }
+
+    const isCompleted = completedDates.includes(todayStr);
+    const dayNumber = getDayNumber(record, todayStr);
+
+    return `
+        <button 
+            class="day-done-btn today-dose-btn ${isCompleted ? 'completed' : ''}" 
+            title="${formatDate(todayStr)}"
+            onclick="toggleDayCompletion('${record.id}', '${todayStr}')">
+            Today's Dose (Day ${dayNumber})
+        </button>
+    `;
 }
 
 // Toggle completion status for a specific day
 function toggleDayCompletion(recordId, dateStr) {
+    if (dateStr !== getTodayDateString()) {
+        showNotification("Only today's dose can be marked.", 'warning');
+        return;
+    }
+
+    openDoseCompletionModal(recordId, dateStr);
+}
+
+function openDoseCompletionModal(recordId, dateStr) {
+    const record = intakeRecords.find(r => r.id === recordId);
+    if (!record) return;
+
+    if (!record.completedDates) {
+        record.completedDates = [];
+    }
+
+    const alreadyCompleted = record.completedDates.includes(dateStr);
+    pendingDoseCompletion = { recordId, dateStr };
+
+    const dayNumber = getDayNumber(record, dateStr);
+    const title = document.getElementById('dose-completion-title');
+    const message = document.getElementById('dose-completion-message');
+    const confirmButton = document.getElementById('btn-confirm-dose-completion');
+
+    if (title) {
+        title.textContent = alreadyCompleted ? 'Mark dose incomplete?' : 'Mark dose completed?';
+    }
+    if (message) {
+        message.textContent = alreadyCompleted
+            ? `Mark Day ${dayNumber} of ${record.herb} as incomplete?`
+            : `Mark Day ${dayNumber} of ${record.herb} as completed?`;
+    }
+    if (confirmButton) {
+        confirmButton.textContent = alreadyCompleted ? 'Mark Incomplete' : 'Mark Completed';
+        confirmButton.classList.toggle('dose-modal-btn-warning', alreadyCompleted);
+        confirmButton.classList.toggle('dose-modal-btn-confirm', !alreadyCompleted);
+    }
+
+    const modal = document.getElementById('dose-completion-modal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    document.body.classList.add('modal-open');
+}
+
+function closeDoseCompletionModal() {
+    const modal = document.getElementById('dose-completion-modal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    document.body.classList.remove('modal-open');
+    pendingDoseCompletion = null;
+}
+
+function handleDoseModalBackdropClick(event) {
+    if (event.target.id === 'dose-completion-modal') {
+        closeDoseCompletionModal();
+    }
+}
+
+async function confirmDoseCompletion() {
+    if (!pendingDoseCompletion) return;
+
+    const { recordId, dateStr } = pendingDoseCompletion;
     const record = intakeRecords.find(r => r.id === recordId);
     if (!record) return;
 
@@ -868,19 +1008,49 @@ function toggleDayCompletion(recordId, dateStr) {
 
     // Save to localStorage
     localStorage.setItem('herbguard_intakes', JSON.stringify(intakeRecords));
+    try {
+        await saveCompletedDates(record.id, record.completedDates);
+    } catch (error) {
+        console.error('Error saving completed dose:', error);
+        showNotification('Unable to save dose completion. Please try again.', 'error');
+        return;
+    }
     
     // Show notification
     showNotification(isCompleted ? `Day ${getDayNumber(record, dateStr)} marked as done! ✓` : `Day ${getDayNumber(record, dateStr)} marked as incomplete.`);
     
     // Re-render
+    closeDoseCompletionModal();
     renderIntakeList();
     renderCalendar();
 }
 
+async function saveCompletedDates(recordId, completedDates) {
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const response = await fetchWithRetry(`/api/intakes/${recordId}/completed-dates`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': token,
+            'Accept': 'application/json',
+        },
+        body: JSON.stringify({
+            completed_dates: completedDates,
+        }),
+    });
+
+    const result = await response.json();
+    if (!result.success) {
+        throw new Error(result.message || 'Unable to save completed dates');
+    }
+
+    return result;
+}
+
 // Helper function to get day number
 function getDayNumber(record, dateStr) {
-    const recordStart = new Date(record.startDate);
-    const targetDate = new Date(dateStr);
+    const recordStart = new Date(`${normalizeDateForInput(record.startDate)}T00:00:00`);
+    const targetDate = new Date(`${normalizeDateForInput(dateStr)}T00:00:00`);
     const dayDiff = Math.floor((targetDate - recordStart) / (1000 * 60 * 60 * 24));
     return dayDiff + 1;
 }
@@ -890,9 +1060,11 @@ function editIntakeRecord(recordId) {
     const record = intakeRecords.find(r => r.id === recordId);
     if (!record) return;
 
+    currentEditingId = recordId;
+
     document.getElementById('intake-herb').value = record.herb;
     document.getElementById('intake-medicinal-use').value = record.medicinalUse || '';
-    document.getElementById('intake-start-date').value = record.startDate;
+    document.getElementById('intake-start-date').value = normalizeDateForInput(record.startDate) || getTodayDateString();
     document.getElementById('intake-duration').value = record.duration;
     document.getElementById('intake-frequency').value = record.frequency;
     document.getElementById('intake-notes').value = record.notes;
@@ -906,39 +1078,75 @@ function editIntakeRecord(recordId) {
     document.getElementById('intake-id').value = record.id;
 
     document.getElementById('form-title').textContent = `Edit Intake Record: ${record.herb}`;
-    document.getElementById('btn-reset-form').style.display = 'inline-block';
     document.getElementById('btn-save-intake').textContent = 'Update Intake Record';
 
     openIntakeModal();
-    currentEditingId = recordId;
 }
 
 // Delete intake record
 function deleteIntakeRecord(recordId) {
-    if (confirm('Are you sure you want to delete this intake record?')) {
+    const record = intakeRecords.find(r => r.id === recordId);
+    pendingDeleteRecordId = recordId;
+
+    const message = document.getElementById('delete-intake-message');
+    if (message && record) {
+        message.textContent = `Delete ${record.herb} for ${record.medicinalUse || 'this intake'}? This cannot be undone.`;
+    }
+
+    openDeleteIntakeModal();
+}
+
+function openDeleteIntakeModal() {
+    const modal = document.getElementById('delete-intake-modal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    document.body.classList.add('modal-open');
+}
+
+function closeDeleteIntakeModal() {
+    const modal = document.getElementById('delete-intake-modal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    document.body.classList.remove('modal-open');
+    pendingDeleteRecordId = null;
+}
+
+function handleDeleteModalBackdropClick(event) {
+    if (event.target.id === 'delete-intake-modal') {
+        closeDeleteIntakeModal();
+    }
+}
+
+async function confirmDeleteIntakeRecord() {
+    if (!pendingDeleteRecordId) return;
+
+    const deleteButton = document.getElementById('btn-confirm-delete-intake');
+    const originalText = deleteButton.textContent;
+    setButtonLoading(deleteButton, 'Deleting...');
+
+    try {
         const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-        
-        fetchWithRetry(`/api/intakes/${recordId}`, {
+        const response = await fetchWithRetry(`/api/intakes/${pendingDeleteRecordId}`, {
             method: 'DELETE',
             headers: {
                 'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': token
             }
-        })
-        .then(response => response.json())
-        .then(result => {
-            if (result.success) {
-                showNotification('Intake record deleted successfully!');
-                loadIntakeRecords();
-            } else {
-                console.error('Error deleting intake:', result.message);
-                showNotification('Failed to delete intake record', 'error');
-            }
-        })
-        .catch(error => {
-            console.error('Error deleting intake after retries:', error);
-            showNotification('Failed to delete intake record', 'error');
         });
+        const result = await response.json();
+
+        if (!result.success) {
+            throw new Error(result.message || 'Failed to delete intake record');
+        }
+
+        showNotification('Intake record deleted successfully!');
+        closeDeleteIntakeModal();
+        await loadIntakeRecords();
+    } catch (error) {
+        console.error('Error deleting intake after retries:', error);
+        showNotification('Failed to delete intake record', 'error');
+    } finally {
+        setButtonLoading(deleteButton, originalText, false);
     }
 }
 
@@ -974,7 +1182,7 @@ function renderCalendar() {
         dayCell.className = 'calendar-day';
 
         const currentDate = new Date(year, month, day);
-        const dateString = currentDate.toISOString().split('T')[0];
+        const dateString = formatDateKey(currentDate);
 
         // Check if today
         const today = new Date();
@@ -1003,23 +1211,25 @@ function renderCalendar() {
 
 function countScheduledRecordsOnDay(dateString) {
     return intakeRecords.reduce((count, record) => {
-        const startDate = new Date(record.startDate);
-        const endDate = new Date(record.endDate);
-        const checkDate = new Date(dateString);
-
-        if (checkDate < startDate || checkDate > endDate) {
-            return count;
-        }
-
-        const daysDiff = Math.floor((checkDate - startDate) / (1000 * 60 * 60 * 24));
-        const recurring = ['once_daily', 'twice_daily', 'thrice_daily'];
-
-        const isScheduled = recurring.includes(record.frequency)
-            || record.frequency === 'every_other_day' && daysDiff % 2 === 0
-            || record.frequency === 'alternate_days' && daysDiff % 2 === 0;
-
-        return count + (isScheduled ? 1 : 0);
+        return count + (isRecordScheduledOnDate(record, dateString) ? 1 : 0);
     }, 0);
+}
+
+function isRecordScheduledOnDate(record, dateString) {
+    const startDate = new Date(`${normalizeDateForInput(record.startDate)}T00:00:00`);
+    const endDate = new Date(`${normalizeDateForInput(record.endDate)}T00:00:00`);
+    const checkDate = new Date(`${normalizeDateForInput(dateString)}T00:00:00`);
+
+    if (checkDate < startDate || checkDate > endDate) {
+        return false;
+    }
+
+    const daysDiff = Math.floor((checkDate - startDate) / (1000 * 60 * 60 * 24));
+    const recurring = ['once_daily', 'twice_daily', 'thrice_daily'];
+
+    return recurring.includes(record.frequency)
+        || (record.frequency === 'every_other_day' && daysDiff % 2 === 0)
+        || (record.frequency === 'alternate_days' && daysDiff % 2 === 0);
 }
 
 function countCompletedRecordsOnDay(dateString) {
@@ -1040,8 +1250,45 @@ function nextMonth() {
 }
 
 // Helper functions
+function normalizeDateForInput(value) {
+    if (!value) return '';
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return value;
+    }
+    if (typeof value === 'string' && value.length >= 10) {
+        return value.slice(0, 10);
+    }
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return '';
+    }
+
+    return formatDateKey(date);
+}
+
+function formatDateKey(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+function getTodayDateString() {
+    return formatDateKey(new Date());
+}
+
+function addDaysToDate(dateString, days) {
+    const normalized = normalizeDateForInput(dateString);
+    if (!normalized) return '';
+
+    const date = new Date(`${normalized}T00:00:00`);
+    date.setDate(date.getDate() + Number(days || 0));
+    return formatDateKey(date);
+}
+
 function formatDate(dateString) {
-    const date = new Date(dateString);
+    const date = new Date(`${normalizeDateForInput(dateString)}T00:00:00`);
     return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
@@ -1096,19 +1343,31 @@ function treatmentSuggestionClickHandler() {
     }
 }
 
-function showNotification(message) {
+function setButtonLoading(button, text, isLoading = true) {
+    if (!button) return;
+    button.disabled = isLoading;
+    button.textContent = text;
+    button.classList.toggle('is-loading', isLoading);
+}
+
+function showNotification(message, type = 'success') {
     const notification = document.createElement('div');
-    notification.className = 'notification';
+    notification.className = `notification notification-${type}`;
+    const background = type === 'error'
+        ? 'var(--danger)'
+        : type === 'warning'
+            ? '#d97706'
+            : 'var(--success)';
     notification.style.cssText = `
         position: fixed;
         top: 2rem;
         right: 2rem;
-        background: var(--success);
+        background: ${background};
         color: white;
         padding: 1rem 1.5rem;
         border-radius: var(--radius);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-        z-index: 1000;
+        z-index: 2000;
         font-size: 14px;
         font-weight: 500;
     `;
