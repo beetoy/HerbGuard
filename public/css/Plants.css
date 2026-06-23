@@ -1,0 +1,313 @@
+/* ============================================================ PLANTS PAGE ============================================================ */
+.content-wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+.content-header {
+    margin-bottom: 2rem;
+}
+
+.content-header h1 {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+}
+
+.content-header p {
+    color: var(--muted);
+    font-size: 1.1rem;
+}
+
+.filters-section {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.search-container {
+    position: relative;
+    margin-bottom: 1rem;
+}
+
+.search-input {
+    width: 100%;
+    padding: 12px 45px 12px 16px;
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    transition: border-color 0.2s ease;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(123, 189, 94, 0.06);
+}
+
+.search-input::placeholder {
+    color: var(--muted);
+}
+
+.filter-select {
+    padding: 8px 12px;
+    border: 0.5px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    min-width: 150px;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+}
+
+.filter-select:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.search-icon {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+}
+
+.filters-container {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+}
+
+.results-info {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.pagination-size {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.pagination-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 1.5rem;
+    flex-wrap: wrap;
+}
+
+/* Base style for all pagination buttons */
+.pagination-controls button {
+    padding: 7px 14px;
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 13px;
+    font-family: var(--font-body);
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+    min-width: 36px;
+    text-align: center;
+}
+
+.pagination-controls button:hover:not([disabled]) {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(123, 189, 94, 0.08);
+}
+
+.pagination-controls button[disabled] {
+    cursor: not-allowed;
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+/* Active (current) page button */
+.pagination-controls button.active-page {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1E2318;
+    font-weight: 600;
+    cursor: default;
+}
+
+.pagination-controls button.active-page:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1E2318;
+}
+
+/* Prev / Next nav buttons  */
+.pagination-controls button.btn-page-nav {
+    padding: 7px 16px;
+    color: var(--text);
+    font-weight: 500;
+}
+
+.pagination-controls button.btn-page-nav:hover:not([disabled]) {
+    border-color: var(--accent);
+    background: rgba(123, 189, 94, 0.08);
+    color: var(--accent);
+}
+
+/* Clear-filters & no-results buttons — outside pagination */
+.no-results .btn-clear,
+.filters-container .btn-clear {
+    padding: 8px 16px;
+    background: var(--accent);
+    color: #1E2318;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: var(--font-body);
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.no-results .btn-clear:hover,
+.filters-container .btn-clear:hover {
+    background: var(--accent-hover);
+}
+
+.plants-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.no-results {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 3rem;
+    color: var(--muted);
+}
+
+.no-results p {
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+}
+
+.plant-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.plant-card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 4px 12px rgba(123, 189, 94, 0.1);
+    transform: translateY(-2px);
+}
+
+.plant-header h3 {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    color: var(--text);
+    margin-bottom: 0.25rem;
+}
+
+.plant-family {
+    color: var(--accent);
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+}
+
+.plant-uses-count {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 0.5rem;
+}
+
+.btn-track-use {
+    background: transparent;
+    border: 0.5px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 10px;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.btn-track-use svg { width: 14px; height: 14px; }
+
+.btn-track-use:hover {
+    border-color: var(--accent);
+    background: rgba(123, 189, 94, 0.06);
+}
+
+@media (max-width: 768px) {
+    .content-wrapper {
+        padding: 1rem;
+    }
+
+    .content-header,
+    .filters-section {
+        margin-bottom: 1rem;
+        padding: 1rem;
+    }
+
+    .content-header h1 {
+        font-size: 2rem;
+    }
+
+    .filters-container,
+    .results-header {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .filter-select,
+    .filters-container .btn-clear,
+    .pagination-size,
+    .pagination-size select {
+        width: 100%;
+    }
+
+    .plants-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+    }
+
+    .plant-card {
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .pagination-controls button:not(.btn-page-nav):not(.active-page) {
+        display: none;
+    }
+
+    .pagination-controls .btn-page-nav {
+        flex: 1;
+    }
+}

@@ -1,0 +1,689 @@
+/* ============================================================ NAVBAR ============================================================ */
+.navbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 0.5px solid var(--border);
+}
+
+.navbar-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nav-logo-mark {
+    width: 30px;
+    height: 30px;
+    background: var(--accent);
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.nav-logo-mark svg { width: 15px; height: 15px; }
+
+.nav-logo-name {
+    font-family: var(--font-display);
+    font-size: 17px;
+    color: var(--text);
+}
+
+.navbar .nav-logo-name {
+    opacity: 1;
+    overflow: visible;
+}
+
+.nav-actions { display: flex; gap: 10px; align-items: center; }
+
+@media (max-width: 560px) {
+    .navbar-inner {
+        gap: 10px;
+        padding: 0.75rem;
+    }
+
+    .nav-logo {
+        gap: 7px;
+    }
+
+    .navbar .nav-logo-name {
+        font-size: 15px;
+    }
+
+    .nav-actions {
+        gap: 6px;
+    }
+
+    .nav-actions .btn-ghost,
+    .nav-actions .btn-fill {
+        min-height: 40px;
+        padding: 7px 11px;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 370px) {
+    .navbar .nav-logo-name {
+        display: none;
+    }
+}
+
+.btn-ghost {
+    padding: 8px 18px;
+    background: none;
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    font-family: var(--font-body);
+    cursor: pointer;
+    transition: border-color .2s, color .2s;
+    display: inline-block;
+}
+
+.btn-ghost:hover { border-color: var(--muted); color: var(--text); }
+
+.btn-fill {
+    padding: 8px 18px;
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #1E2318;
+    font-family: var(--font-body);
+    font-weight: 500;
+
+    cursor: pointer;
+    transition: background .2s;
+    display: inline-block;
+}
+
+.btn-fill:hover { background: var(--accent-hover); }
+
+/* ============================================================ SIDEBAR ============================================================ */
+.sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 60px;
+    height: 100vh;
+    background: var(--surface);
+    border-right: 0.5px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 999;
+    overflow: hidden;
+    transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.25s ease;
+}
+
+.sidebar:hover {
+    width: 220px;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.28);
+}
+
+/* Collapsed state — never used since we removed the button,
+   but keep for JS compatibility */
+.sidebar.sidebar-collapsed {
+    width: 60px;
+}
+
+.sidebar.sidebar-collapsed:hover {
+    width: 220px;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.28);
+}
+
+.sidebar-inner {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1rem 0;
+    width: 220px; /* always full width internally */
+}
+
+.sidebar-top {
+    flex: 0 0 auto;
+    margin-bottom: 1.25rem;
+    padding: 0 10px;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Hide toggle button entirely — hover handles it */
+.sidebar-toggle {
+    display: none !important;
+}
+
+.bar-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    background: rgba(123, 189, 94, 0.08);
+    border: 0.5px solid rgba(123, 189, 94, 0.3);
+    border-radius: 8px;
+    transition: background 0.2s ease;
+    box-sizing: border-box;
+    overflow: hidden;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.bar-logo:hover {
+    background: rgba(123, 189, 94, 0.13);
+}
+
+.bar-logo-mark {
+    width: 28px;
+    height: 28px;
+    background: var(--accent);
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.bar-logo-mark img {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    border-radius: 50%;
+}
+
+.nav-logo-name {
+    font-family: var(--font-display);
+    font-size: 16px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.2s ease 0.05s;
+}
+
+.sidebar:hover .nav-logo-name {
+    opacity: 1;
+}
+
+.sidebar-bottom {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 0 10px 12px;
+}
+
+.sidebar-links {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 10px;
+    flex: 1;
+}
+
+/* ---- Nav links ---- */
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: transparent;
+    border: 0.5px solid transparent;
+    border-radius: 8px;
+    color: var(--muted);
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+    overflow: hidden;
+    min-width: 0;
+}
+
+.sidebar-link svg {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+}
+
+.sidebar-link:hover {
+    background: rgba(123, 189, 94, 0.08);
+    border-color: rgba(123, 189, 94, 0.25);
+    color: var(--accent);
+}
+
+.sidebar-link.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1E2318;
+}
+
+.sidebar-link.active svg {
+    stroke: #1E2318;
+}
+
+.nav-label {
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.2s ease 0.05s;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.sidebar:hover .nav-label {
+    opacity: 1;
+}
+
+/* ---- Profile preview ---- */
+.profile-preview {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: rgba(123, 189, 94, 0.04);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.profile-preview:hover {
+    background: rgba(123, 189, 94, 0.1);
+    border-color: var(--accent);
+}
+
+.profile-avatar {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.avatar-placeholder {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #1E2318;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.avatar-image {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+}
+
+.profile-info {
+    flex: 1 1 auto;
+    min-width: 0;
+    opacity: 0;
+    transition: opacity 0.2s ease 0.05s;
+}
+
+.sidebar:hover .profile-info {
+    opacity: 1;
+}
+
+.profile-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.profile-email {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.profile-arrow {
+    flex: 0 0 auto;
+    color: var(--muted);
+    opacity: 0;
+    transition: opacity 0.2s ease, color 0.15s ease;
+}
+
+.sidebar:hover .profile-arrow {
+    opacity: 1;
+}
+
+.profile-preview:hover .profile-arrow {
+    color: var(--accent);
+}
+
+/* ---- Logout ---- */
+.logout-form {
+    width: 100%;
+}
+
+.btn-logout {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    background: rgba(226, 107, 107, 0.08);
+    border: 0.5px solid rgba(226, 107, 107, 0.25);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--danger);
+    font-family: var(--font-body);
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.btn-logout:hover {
+    background: rgba(226, 107, 107, 0.14);
+    border-color: var(--danger);
+}
+
+.btn-logout svg {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    stroke-width: 2;
+}
+
+.logout-label {
+    opacity: 0;
+    transition: opacity 0.2s ease 0.05s;
+    white-space: nowrap;
+}
+
+.sidebar:hover .logout-label {
+    opacity: 1;
+}
+
+.sidebar-footer-actions {
+    display: flex;
+    justify-content: center;
+}
+
+/* Sidebar-collapsed classes for JS — sidebar width is
+   always the collapsed rail; hover overrides it */
+.sidebar.sidebar-collapsed {
+    width: 60px;
+}
+
+.sidebar.sidebar-hidden {
+    transform: translateX(-100%);
+}
+
+/* Remove old per-element collapsed overrides — no longer needed */
+.sidebar.sidebar-collapsed .nav-logo-name,
+.sidebar.sidebar-collapsed .nav-label,
+.sidebar.sidebar-collapsed .profile-info,
+.sidebar.sidebar-collapsed .profile-arrow,
+.sidebar.sidebar-collapsed .logout-label {
+    /* handled by opacity on :hover above */
+}
+
+.sidebar.sidebar-collapsed .sidebar-link,
+.sidebar.sidebar-collapsed .profile-preview,
+.sidebar.sidebar-collapsed .btn-logout,
+.sidebar.sidebar-collapsed .bar-logo {
+    /* no override needed */
+}
+
+.sidebar.sidebar-collapsed .sidebar-toggle {
+    display: none !important;
+}
+
+.collapse-label { display: none; }
+
+@media (max-width: 900px) {
+    .sidebar,
+    .sidebar:hover,
+    .sidebar.sidebar-collapsed,
+    .sidebar.sidebar-collapsed:hover {
+        top: auto;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: calc(70px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--border);
+        border-right: 0;
+        box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.18);
+        overflow-x: auto;
+        overflow-y: hidden;
+        max-width: 100vw;
+        contain: layout paint;
+    }
+
+    .sidebar-inner {
+        width: max-content;
+        min-width: 100%;
+        height: 70px;
+        padding: 6px 8px;
+        flex-direction: row;
+        align-items: stretch;
+    }
+
+    .sidebar-top {
+        display: none;
+    }
+
+    .sidebar-links,
+    .sidebar-bottom {
+        flex: 0 0 auto;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 4px;
+        padding: 0;
+    }
+
+    .sidebar-bottom {
+        margin-left: 4px;
+    }
+
+    .sidebar-link,
+    .profile-preview,
+    .btn-logout {
+        width: auto;
+        min-width: 72px;
+        height: 58px;
+        padding: 6px 8px;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        text-align: center;
+    }
+
+    .sidebar-link svg,
+    .btn-logout svg {
+        width: 19px;
+        height: 19px;
+    }
+
+    .nav-label,
+    .logout-label,
+    .sidebar:hover .nav-label,
+    .sidebar:hover .logout-label {
+        max-width: 72px;
+        opacity: 1;
+        font-size: 9px;
+        line-height: 1.1;
+        text-overflow: ellipsis;
+    }
+
+    .profile-preview {
+        min-width: 58px;
+    }
+
+    .profile-avatar {
+        flex-basis: 28px;
+        width: 28px;
+        height: 28px;
+    }
+
+    .profile-info,
+    .profile-arrow {
+        display: none;
+    }
+
+    .logout-form {
+        width: auto;
+    }
+}
+
+/* ============================================================ MODAL ============================================================ */
+
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(4px);
+}
+
+.modal-content {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+    max-width: 420px;
+    width: 90%;
+    animation: slideUp 0.3s ease;
+    position: relative;
+    z-index: 1001;
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+}
+
+.modal-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    font-family: var(--font-body);
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+.modal-close:hover {
+    background: var(--card);
+    color: var(--text);
+}
+
+.modal-body {
+    padding: 20px 24px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.modal-footer {
+    display: flex;
+    gap: 12px;
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    justify-content: flex-end;
+}
+
+.btn-secondary {
+    padding: 8px 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: var(--font-body);
+}
+
+.btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: var(--muted);
+}
+
+.btn-danger {
+    padding: 8px 20px;
+    background: var(--danger);
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: var(--font-body);
+}
+
+.btn-danger:hover {
+    background: #E26B6B;
+    transform: translateY(-1px);
+}

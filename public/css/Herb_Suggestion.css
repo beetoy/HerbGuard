@@ -1,0 +1,300 @@
+.content-wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+.content-header {
+    margin-bottom: 2rem;
+}
+
+.content-header h1 {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+}
+
+.content-header p {
+    color: var(--muted);
+    font-size: 1.1rem;
+}
+
+.filters-section {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.search-container {
+    position: relative;
+    margin-bottom: 1rem;
+}
+
+.search-input {
+    width: 100%;
+    padding: 12px 45px 12px 16px;
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    transition: border-color 0.2s ease;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(123, 189, 94, 0.06);
+}
+
+.search-input::placeholder {
+    color: var(--muted);
+}
+
+.filter-select {
+    padding: 8px 12px;
+    border: 0.5px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    min-width: 150px;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+}
+
+.filter-select:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.search-icon {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+}
+
+.filters-container {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+/* Ensure clear buttons in filters and results show accent style */
+.filters-container .btn-clear,
+.no-results .btn-clear {
+    padding: 8px 16px;
+    background: var(--accent);
+    color: #0C0D0A;
+    border: none;
+    border-radius: 6px;
+}
+
+.filters-container .btn-clear:hover,
+.no-results .btn-clear:hover {
+    background: var(--accent-hover);
+}
+
+.suggestion-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.suggestion-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 24px;
+    padding: 1.75rem;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    overflow: hidden;
+}
+
+.suggestion-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 28px 56px rgba(0, 0, 0, 0.18);
+    border-color: rgba(123, 189, 94, 0.2);
+}
+
+.suggestion-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.suggestion-card-header h2 {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    margin-bottom: 0.35rem;
+    color: var(--text);
+}
+
+.suggestion-card-header .scientific-name {
+    font-size: 0.95rem;
+    color: var(--muted);
+    margin-top: 0.25rem;
+}
+
+.plant-summary {
+    color: var(--accent);
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    margin-top: 0.5rem;
+}
+
+.suggestion-card-body {
+    border-top: 0.5px solid var(--border);
+    padding-top: 1.25rem;
+    color: var(--text);
+}
+
+.suggestion-card-body p {
+    margin: 0.55rem 0;
+    line-height: 1.7;
+}
+
+.use-list h3 {
+    margin-bottom: 0.85rem;
+    color: var(--text);
+}
+
+.use-list ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 1rem;
+}
+
+.use-item {
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    border-radius: 16px;
+    padding: 1rem;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.use-item:hover {
+    background: rgba(123, 189, 94, 0.05);
+    border-color: rgba(123, 189, 94, 0.18);
+}
+
+.btn-track-use {
+    background: transparent;
+    border: 0.5px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 10px;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.btn-track-use svg { width: 14px; height: 14px; }
+
+.btn-track-use:hover {
+    border-color: var(--accent);
+    background: rgba(123, 189, 94, 0.06);
+}
+
+.use-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.use-item-header strong {
+    font-size: 1rem;
+    color: var(--text);
+}
+
+.use-meta {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0.45rem 0 0 0;
+}
+
+.suggestion-card-actions {
+    margin-top: 1.25rem;
+}
+
+.disclaimer-box {
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    border-radius: 18px;
+    padding: 1.5rem;
+    color: var(--muted);
+    font-size: 0.98rem;
+    line-height: 1.7;
+}
+
+.results-summary {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 16px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+    color: var(--text);
+}
+
+.results-summary .summary-text {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+@media (max-width: 768px) {
+    .content-wrapper {
+        padding: 1rem;
+    }
+
+    .content-header,
+    .filters-section,
+    .suggestion-card,
+    .disclaimer-box {
+        padding: 1rem;
+    }
+
+    .filters-container {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .filter-select,
+    .filters-container .btn-clear {
+        width: 100%;
+    }
+
+    .suggestion-results {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+    }
+
+    .suggestion-card-header,
+    .use-item-header {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .btn-track-use {
+        justify-content: center;
+        width: 100%;
+        min-height: 44px;
+    }
+}
