@@ -648,7 +648,7 @@
 }
 
 /* --- Modal Styles for Scan Details --- */
-.modal {
+#scan-details-modal.modal {
     position: fixed;
     top: 0;
     left: 0;
@@ -658,11 +658,11 @@
     z-index: 999;
 }
 
-.modal.modal-active {
+#scan-details-modal.modal.modal-active {
     display: flex;
 }
 
-.modal-overlay {
+#scan-details-modal .modal-overlay {
     position: absolute;
     top: 0;
     left: 0;
@@ -672,7 +672,7 @@
     z-index: 1;
 }
 
-.modal-content {
+#scan-details-modal .modal-content {
     position: relative;
     background: var(--card);
     border-radius: var(--radius-lg);
@@ -698,7 +698,7 @@
     }
 }
 
-.modal-header {
+#scan-details-modal .modal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -708,14 +708,14 @@
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
-.modal-header h2 {
+#scan-details-modal .modal-header h2 {
     margin: 0;
     font-size: 20px;
     font-weight: 500;
     color: var(--text);
 }
 
-.modal-close {
+#scan-details-modal .modal-close {
     background: none;
     border: none;
     font-size: 28px;
@@ -731,12 +731,12 @@
     transition: all 0.2s ease;
 }
 
-.modal-close:hover {
+#scan-details-modal .modal-close:hover {
     background: rgba(123, 189, 94, 0.1);
     color: var(--accent);
 }
 
-.modal-body {
+#scan-details-modal .modal-body {
     overflow-y: auto;
     padding: 24px;
     flex: 1;
