@@ -128,6 +128,17 @@
                     </div>
                 </div>
 
+                <div class="modal-overlay hidden" id="replace-intake-modal" onclick="handleReplaceModalBackdropClick(event)">
+                    <div class="delete-modal-card" onclick="event.stopPropagation()">
+                        <h2>Replace existing intake record?</h2>
+                        <p id="replace-intake-message">An intake record for this herb already exists. Do you want to replace it with the new record or cancel?</p>
+                        <div class="delete-modal-actions">
+                            <button type="button" class="delete-modal-btn delete-modal-btn-cancel" onclick="closeReplaceIntakeModal()">Cancel</button>
+                            <button type="button" class="delete-modal-btn delete-modal-btn-danger" id="btn-confirm-replace-intake">Replace</button>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="modal-overlay hidden" id="dose-completion-modal" onclick="handleDoseModalBackdropClick(event)">
                     <div class="delete-modal-card" onclick="event.stopPropagation()">
                         <h2 id="dose-completion-title">Mark dose?</h2>

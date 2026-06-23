@@ -212,5 +212,23 @@
         confirmLogoutBtn.addEventListener('click', function() {
             logoutForm.submit();
         });
+
+        // Navigation bar follow active item (on mobile scrollable bottom bar)
+        function scrollActiveNavLinkIntoView() {
+            const activeLink = document.querySelector('.sidebar-link.active');
+            if (activeLink && window.innerWidth <= 900) {
+                activeLink.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
+        }
+        
+        // Run on load with a tiny delay to ensure layouts are stable
+        setTimeout(scrollActiveNavLinkIntoView, 150);
+
+        // Run on window resize dynamically
+        let resizeTimeout;
+        window.addEventListener('resize', function() {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(scrollActiveNavLinkIntoView, 150);
+        });
     });
 </script>

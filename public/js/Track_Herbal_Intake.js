@@ -10,6 +10,8 @@ let plantCache = {}; // Cache for plant data from API
 let currentViewMode = 'chronological'; // 'chronological' or 'by-illness'
 let pendingDeleteRecordId = null;
 let pendingDoseCompletion = null;
+let pendingReplaceData = null;
+let pendingReplaceDuplicateId = null;
 
 // Retry utility function
 async function fetchWithRetry(url, options = {}, maxRetries = 3, delayMs = 1000) {
@@ -153,6 +155,11 @@ function initializeForm() {
     const confirmDoseButton = document.getElementById('btn-confirm-dose-completion');
     if (confirmDoseButton) {
         confirmDoseButton.addEventListener('click', confirmDoseCompletion);
+    }
+
+    const confirmReplaceButton = document.getElementById('btn-confirm-replace-intake');
+    if (confirmReplaceButton) {
+        confirmReplaceButton.addEventListener('click', confirmReplaceIntakeRecord);
     }
 
     // Set today's date as default
@@ -605,6 +612,24 @@ async function saveIntakeRecord(e) {
     const preparation = document.getElementById('intake-preparation')?.value.trim() || '';
     const direction = document.getElementById('intake-direction')?.value.trim() || '';
     const recordId = document.getElementById('intake-id').value;
+
+    // Check if duplicate exists for the same herb (medicinal plant)
+    const duplicate = intakeRecords.find(r => r.herb.toLowerCase().trim() === herb.toLowerCase().trim() && r.id !== recordId);
+    
+    if (duplicate) {
+        const message = `An intake record for "${duplicate.herb}" (treating ${duplicate.medicinalUse || 'unspecified illness'}) already exists. Replacing it will delete the existing record. Do you want to proceed?`;
+        openReplaceIntakeModal(message, duplicate.id, {
+            herb_name: herb,
+            medicinal_use: medicinalUse,
+            start_date: startDate,
+            duration_days: duration,
+            frequency: frequency,
+            preparation: preparation,
+            direction: direction,
+            notes: notes
+        });
+        return;
+    }
 
     const endDate = new Date(startDate);
     endDate.setDate(endDate.getDate() + duration - 1);
@@ -1147,6 +1172,79 @@ async function confirmDeleteIntakeRecord() {
         showNotification('Failed to delete intake record', 'error');
     } finally {
         setButtonLoading(deleteButton, originalText, false);
+    }
+}
+
+function openReplaceIntakeModal(message, duplicateId, saveRecordData) {
+    pendingReplaceDuplicateId = duplicateId;
+    pendingReplaceData = saveRecordData;
+    
+    const messageEl = document.getElementById('replace-intake-message');
+    if (messageEl) {
+        messageEl.textContent = message;
+    }
+    
+    const modal = document.getElementById('replace-intake-modal');
+    if (modal) {
+        modal.classList.remove('hidden');
+    }
+    document.body.classList.add('modal-open');
+}
+
+function closeReplaceIntakeModal() {
+    const modal = document.getElementById('replace-intake-modal');
+    if (modal) {
+        modal.classList.add('hidden');
+    }
+    document.body.classList.remove('modal-open');
+    pendingReplaceDuplicateId = null;
+    pendingReplaceData = null;
+}
+
+function handleReplaceModalBackdropClick(event) {
+    if (event.target.id === 'replace-intake-modal') {
+        closeReplaceIntakeModal();
+    }
+}
+
+async function confirmReplaceIntakeRecord() {
+    if (!pendingReplaceDuplicateId || !pendingReplaceData) return;
+    
+    const replaceButton = document.getElementById('btn-confirm-replace-intake');
+    const originalText = replaceButton ? replaceButton.textContent : 'Replace';
+    if (replaceButton) {
+        setButtonLoading(replaceButton, 'Replacing...');
+    }
+    
+    try {
+        // 1. Delete the duplicate record
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const deleteResponse = await fetchWithRetry(`/api/intakes/${pendingReplaceDuplicateId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': token
+            }
+        });
+        const deleteResult = await deleteResponse.json();
+        if (!deleteResult.success) {
+            throw new Error(deleteResult.message || 'Failed to delete existing intake record');
+        }
+        
+        // 2. Save the new/updated record
+        await saveIntakeToDatabase(pendingReplaceData, null); // recordId is null since we're creating a new one to replace the old one
+        
+        showNotification('Intake record replaced successfully!');
+        closeReplaceIntakeModal();
+        resetIntakeForm();
+        await loadIntakeRecords();
+    } catch (error) {
+        console.error('Error replacing intake record:', error);
+        showNotification('Unable to replace intake record. Please try again.', 'error');
+    } finally {
+        if (replaceButton) {
+            setButtonLoading(replaceButton, originalText, false);
+        }
     }
 }
 
