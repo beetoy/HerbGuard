@@ -311,3 +311,18 @@
         flex: 1;
     }
 }
+
+/* ============================================================ PLANT MODAL ENHANCEMENT ============================================================ */
+@media (min-width: 768px) {
+    #plant-modal .modal-content {
+        max-width: 800px;
+        width: 85%;
+    }
+}
+
+@media (min-width: 1024px) {
+    #plant-modal .modal-content {
+        max-width: 900px;
+        width: 80%;
+    }
+}
