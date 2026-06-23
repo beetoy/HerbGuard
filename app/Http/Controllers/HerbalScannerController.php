@@ -577,7 +577,7 @@ class HerbalScannerController extends Controller
                 . "Return only one valid JSON object with exactly these fields:\n"
                 . "- duration: integer from 7 to 30. Use 7 when evidence is limited or safety is uncertain.\n"
                 . "- frequency: one of once_daily, twice_daily, thrice_daily, every_other_day, alternate_days. Prefer once_daily or twice_daily unless the plant is commonly used more often.\n"
-                . "- notes: one short user-facing safety note, 40 to 120 characters. Mention consulting a healthcare professional when pregnant, taking medicine, allergic, or symptoms worsen.\n\n"
+                . "- notes: A brief safety note (up to 250 characters). Briefly mention any known specific precautions for this plant. Always include a brief disclaimer to consult a healthcare professional.\n\n"
                 . "Do not diagnose, promise cures, give exact dosage amounts, or recommend use for children, pregnancy, chronic illness, or emergency symptoms.\n"
                 . "Do not include markdown, code fences, explanations, or extra text.";
 
@@ -773,7 +773,7 @@ class HerbalScannerController extends Controller
 
         if (isset($suggestions['notes'])) {
             $notes = trim(preg_replace('/\s+/', ' ', strip_tags((string) $suggestions['notes'])));
-            $suggestions['notes'] = mb_substr($notes, 0, 120);
+            $suggestions['notes'] = mb_substr($notes, 0, 300);
         }
         if (empty($suggestions['notes'])) {
             $suggestions['notes'] = 'Consult a healthcare professional for personalized guidance.';
