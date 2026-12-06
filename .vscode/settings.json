@@ -1,8 +1,2 @@
 {
-    "chat.agentFilesLocations": {
-        "agents": true
-    },
-    "chat.agentSkillsLocations": {
-        "agents/skills": true
-    }
 }
