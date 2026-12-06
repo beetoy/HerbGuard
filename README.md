@@ -132,68 +132,66 @@ Database and service credentials must be provided separately on each machine. Ne
 
 ## Production deployment
 
-The low-cost deployment plan uses an Oracle Cloud Infrastructure (OCI) Always Free Ubuntu compute instance, where available. Always Free resources have eligibility, region-capacity, and usage limits; select only resources marked Always Free and check the estimated cost before creating them. The VM does not make every related service free: a custom domain, email delivery, and third-party APIs may have separate charges. Laravel Forge is a paid service and is not required for this manual deployment.
+The Vercel deployment uses the repository's root `Dockerfile` and Vercel's Container Runtime, which is currently in beta. Vercel provides the web runtime and HTTPS, but the application still needs an external MySQL database and private, persistent object storage for scan images and profile photos. Check current Vercel and provider pricing and limits before launch.
 
-### Host requirements
+### Required services
 
-- Ubuntu Linux with at least 4 GB RAM, PHP 8.4.1+ with `pdo_mysql` and the extensions required by `composer check-platform-reqs`, Composer 2, MySQL 8, Git, and Nginx
-- An OCI Always Free compute shape and storage allocation that meet the application's requirements; free capacity may not be available in every region
-- A web server configured to serve the Laravel `public/` directory, not the repository root
-- HTTPS, writable Laravel `storage/` and `bootstrap/cache/` directories, and persistent storage for `storage/app/private` (uploaded scan and profile images)
-- Node.js/npm for compiling frontend assets; Node.js is not needed at runtime
+- A Vercel project with the **Container** framework selected and the repository's root `Dockerfile` as its build.
+- A production MySQL 8-compatible database reachable from Vercel. Use the provider's TLS and network access controls; never expose an unrestricted MySQL listener.
+- A private S3-compatible bucket. The application stores private media using the configured `PRIVATE_FILESYSTEM_DISK`; set it to `s3` in production.
+- An external scheduler that can make authenticated HTTPS requests. Vercel Hobby cron jobs run no more than once per day, which is insufficient for HerbGuard's three daily reminder times.
 
-### Build and configure
+### Configure Vercel
 
-1. Create the OCI instance, configure SSH access, and allow inbound SSH, HTTP, and HTTPS traffic. Restrict SSH access to administrator IP addresses where practical. Do not expose MySQL to the public internet.
+1. Import the GitHub repository into Vercel. Select **Container** as the project framework if Vercel does not select it automatically. If using the Vercel CLI, link the project and run `npx vercel project update --framework container --yes`.
+2. Set production environment variables in the Vercel project settings. Do not put secrets in Git or Docker build arguments. Configure at least:
 
-2. Install the required server software, create a dedicated MySQL database and user that connect locally, then point the domain's DNS `A` record to the instance's public IP. Configure Nginx to serve the Laravel `public/` directory and configure PHP-FPM.
-
-3. Configure HTTPS after DNS resolves to the server. Use Certbot with Nginx to request a free Let's Encrypt certificate, enable HTTP-to-HTTPS redirection, and verify automatic certificate renewal. A custom domain may have a separate registration fee.
-
-4. Clone the repository on the server and install production dependencies and build assets:
-
-   ```sh
-   git clone https://github.com/beetoy/HerbGuard.git
-   cd HerbGuard
-   cp .env.example .env
-   composer install --no-dev --prefer-dist --optimize-autoloader
-   npm ci
-   npm run build
+   ```dotenv
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_URL=https://your-project.vercel.app
+   APP_KEY=base64:...
+   APP_TIMEZONE=Asia/Manila
+   LOG_CHANNEL=stderr
+   DB_CONNECTION=mysql
+   DB_HOST=...
+   DB_PORT=3306
+   DB_DATABASE=...
+   DB_USERNAME=...
+   DB_PASSWORD=...
+   SESSION_DRIVER=database
+   SESSION_SECURE_COOKIE=true
+   CACHE_STORE=database
+   QUEUE_CONNECTION=database
+   PRIVATE_FILESYSTEM_DISK=s3
+   AWS_ACCESS_KEY_ID=...
+   AWS_SECRET_ACCESS_KEY=...
+   AWS_DEFAULT_REGION=...
+   AWS_BUCKET=...
+   SCHEDULER_TOKEN=...
    ```
 
-5. Configure the server's `.env` file with production values. Keep it out of Git and restrict its file permissions. At minimum configure:
+   Generate one application key with `php artisan key:generate --show` in a trusted local environment. Keep the same key across deployments. Use a long random scheduler token and keep the object-storage bucket private. Add SMTP, Google OAuth, `PLANT_ID_API_KEY`, and `GEMINI_API_KEY` values only when those integrations are enabled. Configure Preview variables separately and use non-production services there.
 
-   - `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://your-domain`
-   - A unique `APP_KEY` generated once for this deployment. Do not replace it casually after deployment; encrypted application data may become unreadable.
-   - Production MySQL connection values (`DB_CONNECTION=mysql`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`)
-   - `SESSION_SECURE_COOKIE=true`
-   - SMTP settings (`MAIL_MAILER=smtp` and the provider's host, port, credentials, and sender address) for login codes, password resets, and email notifications
-   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI=https://your-domain/auth/google/callback` if Google sign-in is enabled; register that exact callback URL with Google
-   - `PLANT_ID_API_KEY` and `GEMINI_API_KEY` if plant scanning and AI-generated guidance are enabled
+3. Keep the S3 bucket private and give the application key only the access it needs. For S3-compatible providers, set `AWS_ENDPOINT` and `AWS_USE_PATH_STYLE_ENDPOINT` as required by that provider.
+4. Deploy the container. The Docker build compiles frontend assets and installs production PHP dependencies. The container serves Laravel's `public/` directory and listens on Vercel's `PORT`. No Nginx or `storage:link` setup is required on Vercel.
 
-   Generate the application key and run the initial database setup after the production environment is configured:
+### Initialize and maintain the database
 
-   ```sh
-   php artisan key:generate
-   php artisan migrate --force
-   php artisan db:seed --force
-   ```
+Do not run migrations or seeders from the Docker build or automatically at each container startup. Run them once from a trusted deployment environment configured with the production database credentials:
 
-   Run `db:seed` to import the plant dataset. The demo admin is skipped in production; provision a production admin separately using a secure, deployment-specific process.
-
-6. Configure the application account and file permissions. Grant the web-server account write access to `storage/` and `bootstrap/cache/`, and ensure uploaded files under `storage/app/private` survive updates and restarts. Back up the database and uploaded files.
-
-7. After later updates, deploy manually over SSH only after the `tests-and-build` GitHub Actions check passes. Fetch the latest approved `staging` code, install production dependencies, build assets, run migrations, and refresh Laravel's caches. CI validates changes; it does not deploy them.
-
-### Scheduled tasks and health
-
-HerbGuard sends intake reminders at 9:00, 12:00, and 18:00 in the configured application timezone. Configure the host scheduler to run Laravel's scheduler every minute:
-
-```cron
-* * * * * cd /path/to/herbguard && php artisan schedule:run >> /dev/null 2>&1
+```sh
+php artisan migrate --force
+php artisan db:seed --force
 ```
 
-The application health endpoint is `GET /up`.
+The seeder imports the bundled plant CSV and skips the public demo admin in production. Provision a production admin through a secure, deployment-specific process before opening the app to users. Back up the database and object storage.
+
+### Scheduled reminders and health
+
+HerbGuard runs its intake reminder command at 9:00, 12:00, and 18:00 in `APP_TIMEZONE` (default `Asia/Manila`). The protected `GET /internal/scheduler/run` endpoint runs Laravel's scheduler only when sent `Authorization: Bearer <SCHEDULER_TOKEN>`. Configure an external scheduler to call this endpoint every minute over HTTPS; Laravel uses `APP_TIMEZONE` to decide which tasks are due. The endpoint fails closed when the token is not configured.
+
+The application health endpoint is `GET /up`. After deployment, verify health, login, private file upload/read/delete, email delivery if enabled, and scheduled reminders.
 
 ## Credential hygiene
 
@@ -201,9 +199,9 @@ If credentials previously committed in this repository are still active, revoke 
 
 ## CI, staging, and deployment
 
-GitHub Actions runs the Laravel test suite and builds the frontend for pull requests targeting `staging` and pushes to `staging`. A successful check does not automatically deploy the application. After the changes are merged to `staging` and the checks pass, an authorized administrator deploys them to the OCI server over SSH by following the production deployment procedure above.
+GitHub Actions runs the Laravel test suite, builds the frontend, and builds the deployment container for pull requests targeting `staging` and pushes to `staging`. A successful check does not automatically deploy the application. Deploy approved changes to Vercel only after the `tests-and-build` check passes, and run any required database migrations separately.
 
-Protect `staging` in GitHub under **Settings > Branches** and require the `tests-and-build` check before merging. Do not configure a `FORGE_DEPLOY_WEBHOOK` secret for this deployment plan; Laravel Forge is a separate paid option.
+Protect `staging` in GitHub under **Settings > Branches** and require the `tests-and-build` check before merging. Vercel deployment settings and environment variables are managed separately from GitHub Actions.
 
 Dependabot checks Composer, npm, and GitHub Actions dependencies weekly, grouping updates by ecosystem.
 

@@ -54,3 +54,6 @@ jobs:
 
       - name: Build frontend
         run: npm run build
+
+      - name: Build deployment container
+        run: docker build --tag herbguard:ci .

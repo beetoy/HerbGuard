@@ -1,0 +1,15 @@
+.git
+.github
+.vscode
+.env
+.env.*
+node_modules
+vendor
+public/build
+public/hot
+database/data/admin.csv
+storage/app/private/**
+storage/logs/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*

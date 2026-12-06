@@ -35,16 +35,18 @@ class HerbalScannerController extends Controller
      */
     public function uploadAndScan(Request $request)
     {
+        $imagePath = null;
+
         try {
             // Validate the image
             $request->validate([
                 'image' => 'required|image|max:50240|mimes:jpeg,png,jpg,gif'
             ]);
 
-            // Store the uploaded image on the protected local disk so it is not publicly accessible by direct URL.
+            // Store the uploaded image on the configured private disk.
             try {
                 $filename = uniqid('scan_', true) . '.' . $request->file('image')->getClientOriginalExtension();
-                $imagePath = Storage::disk('local')->putFileAs('scans', $request->file('image'), $filename);
+                $imagePath = Storage::disk($this->privateDiskName())->putFileAs('scans', $request->file('image'), $filename);
 
                 if (!$imagePath) {
                     throw new \Exception('Failed to store uploaded image.');
@@ -57,13 +59,15 @@ class HerbalScannerController extends Controller
             try {
                 $aiResult = $this->detectPlantWithAI($imagePath);
             } catch (\Exception $e) {
-                Storage::disk('local')->delete($imagePath);
+                Storage::disk($this->privateDiskName())->delete($imagePath);
+                $imagePath = null;
                 throw new \Exception('AI detection failed: ' . $e->getMessage());
             }
 
             if (!$aiResult['success']) {
                 // Clean up the temp image
-                Storage::disk('local')->delete($imagePath);
+                Storage::disk($this->privateDiskName())->delete($imagePath);
+                $imagePath = null;
                 
                 return response()->json([
                     'success' => false,
@@ -240,7 +244,9 @@ class HerbalScannerController extends Controller
                     );
                 } catch (\Exception $e) {
                     \Log::error('Failed to save scan to database: ' . $e->getMessage());
-                    // Don't fail the request if database save fails
+                    Storage::disk($this->privateDiskName())->delete($imagePath);
+                    $imagePath = null;
+                    $result['image_path'] = null;
                 }
 
                 return response()->json($result);
@@ -254,6 +260,10 @@ class HerbalScannerController extends Controller
                 'message' => 'Invalid image file. Please upload a valid image (JPG, PNG, GIF) under 50MB.'
             ], 422);
         } catch (\Exception $e) {
+            if ($imagePath !== null) {
+                Storage::disk($this->privateDiskName())->delete($imagePath);
+            }
+
             \Log::error('Scanner error: ' . $e->getMessage(), [
                 'exception' => get_class($e),
                 'file' => $e->getFile(),
@@ -366,21 +376,16 @@ class HerbalScannerController extends Controller
             // Get the image from storage directly
             try {
                 if (strpos($imagePath, 'images/') === 0) {
-                    $fullPath = public_path($imagePath);
-                } elseif (Storage::disk('local')->exists($imagePath)) {
-                    $fullPath = Storage::disk('local')->path($imagePath);
+                    $imageContent = file_get_contents(public_path($imagePath));
+                } elseif (Storage::disk($this->privateDiskName())->exists($imagePath)) {
+                    $imageContent = Storage::disk($this->privateDiskName())->get($imagePath);
                 } elseif (Storage::disk('public')->exists($imagePath)) {
-                    $fullPath = Storage::disk('public')->path($imagePath);
+                    $imageContent = Storage::disk('public')->get($imagePath);
                 } else {
                     throw new \Exception("Image file not found: {$imagePath}");
                 }
 
-                if (!file_exists($fullPath)) {
-                    throw new \Exception("Image file not found: {$fullPath}");
-                }
-                
-                $imageContent = file_get_contents($fullPath);
-                if (!$imageContent) {
+                if (! is_string($imageContent) || $imageContent === '') {
                     throw new \Exception("Could not read image file");
                 }
                 
@@ -885,8 +890,8 @@ class HerbalScannerController extends Controller
                         if (file_exists($filePath)) {
                             unlink($filePath);
                         }
-                    } elseif (Storage::disk('local')->exists($existingScan->image_path)) {
-                        Storage::disk('local')->delete($existingScan->image_path);
+                    } elseif (Storage::disk($this->privateDiskName())->exists($existingScan->image_path)) {
+                        Storage::disk($this->privateDiskName())->delete($existingScan->image_path);
                     } else {
                         Storage::disk('public')->delete($existingScan->image_path);
                     }
@@ -979,20 +984,24 @@ class HerbalScannerController extends Controller
 
         if (strpos($scan->image_path, 'images/') === 0) {
             $fullPath = public_path($scan->image_path);
-        } elseif (Storage::disk('local')->exists($scan->image_path)) {
-            $fullPath = Storage::disk('local')->path($scan->image_path);
-        } elseif (Storage::disk('public')->exists($scan->image_path)) {
-            $fullPath = Storage::disk('public')->path($scan->image_path);
-        } else {
-            abort(404);
+            if (! file_exists($fullPath)) {
+                abort(404);
+            }
+
+            return response()->file($fullPath);
         }
 
-        if (!file_exists($fullPath)) {
-            abort(404);
+        $privateDisk = Storage::disk($this->privateDiskName());
+        if ($privateDisk->exists($scan->image_path)) {
+            return $privateDisk->response($scan->image_path);
         }
 
-        $mime = mime_content_type($fullPath) ?: 'application/octet-stream';
-        return response()->file($fullPath, ['Content-Type' => $mime]);
+        $publicDisk = Storage::disk('public');
+        if ($publicDisk->exists($scan->image_path)) {
+            return $publicDisk->response($scan->image_path);
+        }
+
+        abort(404);
     }
 
     public function deleteScan($scanId)
@@ -1010,8 +1019,8 @@ class HerbalScannerController extends Controller
                         if (file_exists($filePath)) {
                             unlink($filePath);
                         }
-                    } elseif (Storage::disk('local')->exists($scan->image_path)) {
-                        Storage::disk('local')->delete($scan->image_path);
+                    } elseif (Storage::disk($this->privateDiskName())->exists($scan->image_path)) {
+                        Storage::disk($this->privateDiskName())->delete($scan->image_path);
                     } else {
                         Storage::disk('public')->delete($scan->image_path);
                     }
@@ -1033,5 +1042,10 @@ class HerbalScannerController extends Controller
                 'message' => 'Error deleting scan'
             ], 500);
         }
+    }
+
+    private function privateDiskName(): string
+    {
+        return (string) config('filesystems.private_disk', 'local');
     }
 }

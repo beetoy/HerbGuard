@@ -88,9 +88,10 @@ class ProfileController extends Controller
             $this->deleteProfilePhoto($user->profile_photo);
         }
 
-        // Store new photo in the protected local disk
+        // Store new photo on the configured private disk.
         $filename = uniqid('profile_', true) . '.' . $request->file('photo')->getClientOriginalExtension();
-        $path = Storage::disk('local')->putFileAs('profile-photos', $request->file('photo'), $filename);
+        $path = Storage::disk(config('filesystems.private_disk', 'local'))
+            ->putFileAs('profile-photos', $request->file('photo'), $filename);
 
         if (!$path) {
             return back()->withErrors(['photo' => 'Unable to store profile photo. Please try again.']);
@@ -127,8 +128,9 @@ class ProfileController extends Controller
             abort(404);
         }
 
-        if (Storage::disk('local')->exists($user->profile_photo)) {
-            return Storage::disk('local')->response($user->profile_photo);
+        $privateDisk = Storage::disk(config('filesystems.private_disk', 'local'));
+        if ($privateDisk->exists($user->profile_photo)) {
+            return $privateDisk->response($user->profile_photo);
         }
 
         if (Storage::disk('public')->exists($user->profile_photo)) {
@@ -143,8 +145,9 @@ class ProfileController extends Controller
      */
     private function deleteProfilePhoto(string $photoPath): void
     {
-        if (Storage::disk('local')->exists($photoPath)) {
-            Storage::disk('local')->delete($photoPath);
+        $privateDisk = Storage::disk(config('filesystems.private_disk', 'local'));
+        if ($privateDisk->exists($photoPath)) {
+            $privateDisk->delete($photoPath);
             return;
         }
 

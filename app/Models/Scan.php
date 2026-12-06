@@ -53,7 +53,8 @@ class Scan extends Model
             return file_exists($publicPath) ? asset($this->image_path) : null;
         }
 
-        if (Storage::disk('local')->exists($this->image_path) || Storage::disk('public')->exists($this->image_path)) {
+        $privateDisk = config('filesystems.private_disk', 'local');
+        if (Storage::disk($privateDisk)->exists($this->image_path) || Storage::disk('public')->exists($this->image_path)) {
             return url('/scan-images/' . $this->id);
         }
 
