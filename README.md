@@ -12,7 +12,15 @@ For a fresh checkout, create a MySQL database and user, copy the template, then 
 Copy-Item .env.example .env
 ```
 
-After configuring `.env`, run the setup script:
+After setup, create an admin interactively without hardcoding credentials or storing them in `.env`:
+
+```sh
+php artisan db:seed --class=AdminUserSeeder
+```
+
+The seeder prompts for the email, name, and password; password input is hidden and must be at least 12 characters. It creates or updates the account matching that email. For non-interactive setup, you can still set `ADMIN_EMAIL`, `ADMIN_NAME`, and `ADMIN_PASSWORD` in `.env`.
+
+Then run the setup script:
 
 ```sh
 composer run setup

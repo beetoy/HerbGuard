@@ -20,7 +20,7 @@ class DatabaseSeeder extends Seeder
         if ($adminEmail && $adminPassword) {
             $this->call(AdminUserSeeder::class);
         } else {
-            $this->command?->warn('Skipping admin user; set ADMIN_EMAIL and ADMIN_PASSWORD to create one.');
+            $this->command?->warn('Skipping admin user; run "php artisan db:seed --class=AdminUserSeeder" to create one interactively.');
         }
     }
 }
