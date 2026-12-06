@@ -4,37 +4,131 @@ HerbGuard is a Laravel application for browsing herbal plants, tracking intake, 
 
 ## Local development
 
-Requirements: PHP 8.4.1 or newer with `pdo_mysql`, Composer, Node.js, npm, and a MySQL database/user.
+Follow these steps for a new local installation. Commands are shown for Windows PowerShell; on macOS or Linux, use the equivalent shell commands.
 
-For a fresh checkout, create a MySQL database and user, copy the template, then set `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in `.env` to match. Laravel migrations create tables, but they do not create the MySQL database itself.
+### Prerequisites
+
+Install and make available on your `PATH`:
+
+- [Git for Windows](https://git-scm.com/downloads/win)
+- [PHP for Windows](https://windows.php.net/download/) 8.4.1 or newer, with the extensions required by Laravel and `pdo_mysql`
+- [Composer](https://getcomposer.org/download/) 2
+- [MySQL Community Server](https://dev.mysql.com/downloads/installer/) 8 or a compatible MySQL server
+- [Node.js](https://nodejs.org/en/download) 20.19 or newer (or 22.12 or newer); npm is included with Node.js
+
+Check which PHP and Node versions your terminal will use:
+
+```powershell
+php -v
+php -m
+composer --version
+node --version
+npm --version
+```
+
+If PHP dependencies report a missing extension, enable it for the PHP CLI used by Composer and retry. In particular, `pdo_mysql` is needed to connect to MySQL.
+
+### 1. Get the project
+
+```powershell
+git clone https://github.com/beetoy/HerbGuard.git
+Set-Location HerbGuard
+```
+
+If you already have a checkout, open PowerShell in its project directory instead.
+
+### 2. Create a MySQL database and application user
+
+Start the MySQL server, then connect with an administrator account:
+
+```powershell
+mysql -u root -p
+```
+
+At the MySQL prompt, create a database and a dedicated user. Replace the example password with a strong, unique local password:
+
+```sql
+CREATE DATABASE herbguard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'herbguard'@'127.0.0.1' IDENTIFIED BY 'replace-with-a-strong-password';
+GRANT ALL PRIVILEGES ON herbguard.* TO 'herbguard'@'127.0.0.1';
+EXIT;
+```
+
+Laravel migrations create the application's tables, but do not create the database itself.
+
+### 3. Configure the local environment
+
+Create `.env` from the checked-in template, then open it in a text editor:
 
 ```powershell
 Copy-Item .env.example .env
+notepad .env
 ```
 
-After configuring `.env`, run the setup script:
+Set the database values to match the database and user created above:
 
-```sh
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=herbguard
+DB_USERNAME=herbguard
+DB_PASSWORD=replace-with-a-strong-password
+```
+
+Keep `.env` private and local: do not commit it or put real credentials in `.env.example`. The setup command creates `.env` if it is missing, but it does not overwrite an existing one.
+
+### 4. Install dependencies and initialize the application
+
+From the project directory, run:
+
+```powershell
 composer run setup
 ```
 
-It installs dependencies, generates an application key, runs migrations, imports plants and medicinal uses from `database/data/herbal_plants_dataset.csv`, and builds the frontend. It preserves an existing `.env`.
+This project setup script installs Composer and npm dependencies, generates the Laravel application key, runs database migrations, imports plants and medicinal uses from `database/data/herbal_plants_dataset.csv`, and builds the frontend assets into `public/build`. It needs the MySQL server running and the `.env` database settings configured first.
 
-The database seeder creates an admin during local/demo setup by reading `database/data/admin.csv`; edit that file to change the demo admin. Its password is public demo data, so do not use this account in production. The demo admin seeder is disabled in production.
+Run this setup command once for a fresh environment. It generates an application key; do not casually regenerate the key later, as doing so can make data encrypted with the previous key unreadable.
 
-To create or update the local/demo admin separately later, run:
+### 5. Start the development services
 
-```sh
-php artisan db:seed --class=AdminUserSeeder
+```powershell
+composer run dev
 ```
 
-```sh
-php artisan serve
+This starts the Laravel web server, queue listener, and Vite development server. Open the URL printed by Laravel (normally <http://127.0.0.1:8000>). Keep the terminal open while using the app; press `Ctrl+C` to stop the services.
+
+### 6. Verify the installation
+
+In another terminal opened at the project directory, these commands show the Laravel configuration and migration status and run the test suite:
+
+```powershell
+php artisan about
+php artisan migrate:status
+php artisan test
 ```
 
-The setup leaves third-party integrations unconfigured. Add your own `PLANT_ID_API_KEY`, `GEMINI_API_KEY`, mail credentials, or Google OAuth credentials to your local `.env` if you need those features. Database and service credentials must be provided separately on each machine; do not copy real secrets into `.env.example` or commit `.env`.
+Tests use in-memory SQLite and do not modify the local MySQL database.
 
-For local Google sign-in, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then register `http://127.0.0.1:8000/auth/google/callback` as an authorized redirect URI in Google Cloud Console. The URI must match exactly.
+### Demo admin and optional integrations
+
+Local/demo setup creates or updates an admin using the public demo data in `database/data/admin.csv`. Check that file for the demo login details. Its password is public demo data: change it before any non-demo use. The demo admin seeder is disabled in production. To recreate or update this local/demo account later, run `php artisan db:seed --class=AdminUserSeeder`.
+
+Plant scanning, AI-generated guidance, outgoing email, and Google sign-in require provider credentials and are not enabled by setup alone. Add your own credentials to the local `.env` only if you need those integrations:
+
+- Set `PLANT_ID_API_KEY` and/or `GEMINI_API_KEY` for the corresponding plant scanning features.
+- Configure the mail settings for email features.
+- For Google sign-in, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then register `http://127.0.0.1:8000/auth/google/callback` as an authorized redirect URI in Google Cloud Console. The URI must match exactly.
+
+Database and service credentials must be provided separately on each machine. Never copy real secrets into `.env.example` or commit `.env`.
+
+### Troubleshooting
+
+- **`could not find driver`**: enable `pdo_mysql` in the PHP CLI configuration and confirm it appears in `php -m`.
+- **Connection refused / access denied**: confirm MySQL is running and verify `DB_HOST`, `DB_PORT`, database name, username, and password in `.env`.
+- **Composer platform requirement errors**: run `composer check-platform-reqs` and install or enable the missing PHP extension(s).
+- **Stale configuration after changing `.env`**: run `php artisan config:clear`, then retry.
+- **Frontend assets missing or stale**: run `npm ci` and `npm run build`.
 
 ## Production deployment
 
