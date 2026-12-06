@@ -101,6 +101,16 @@ GitHub Actions runs the Laravel test suite and builds the frontend on pushes and
 
 Repository-specific agents are in `.github/agents/`. Task-focused skills are in `.github/skills/` for plant data, demo admin seeding, scanning, intake reminders, and Blade UI work.
 
+For terminal-driven Copilot SDK usage, install npm dependencies and run a task:
+
+```powershell
+npm ci
+node scripts/use-agents.mjs "Review the scanner upload flow and suggest a focused test"
+node scripts/use-agents.mjs --agent scanner "Review the scanner upload flow and suggest a focused test"
+```
+
+Without `--agent`, Copilot can delegate to the available HerbGuard agents. Choose `backend`, `plant-data`, `scanner`, or `ui` to select one directly. The runner makes relevant skills available and asks before approving tool actions; declining is the default. It requires Node.js `^20.19.0` or `>=22.12.0` and a locally authenticated GitHub Copilot runtime.
+
 ## Contributing
 
 See the [Laravel contribution guide](https://laravel.com/docs/contributions) and [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
