@@ -93,6 +93,14 @@ The application health endpoint is `GET /up`.
 
 If credentials previously committed in this repository are still active, revoke or rotate them with their providers before deployment. Removing them from the current template does not erase them from Git history.
 
+## CI and dependency updates
+
+GitHub Actions runs the Laravel test suite and builds the frontend on pushes and pull requests. Dependabot checks Composer, npm, and GitHub Actions dependencies weekly, grouping updates by ecosystem.
+
+## Copilot agents and skills
+
+Repository-specific agents are in `.github/agents/`. Task-focused skills are in `.github/skills/` for plant data, demo admin seeding, scanning, intake reminders, and Blade UI work.
+
 ## Contributing
 
 See the [Laravel contribution guide](https://laravel.com/docs/contributions) and [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
