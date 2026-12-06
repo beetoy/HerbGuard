@@ -93,9 +93,19 @@ The application health endpoint is `GET /up`.
 
 If credentials previously committed in this repository are still active, revoke or rotate them with their providers before deployment. Removing them from the current template does not erase them from Git history.
 
-## CI and dependency updates
+## CI, staging, and deployment
 
-GitHub Actions runs the Laravel test suite and builds the frontend on pushes and pull requests. Dependabot checks Composer, npm, and GitHub Actions dependencies weekly, grouping updates by ecosystem.
+GitHub Actions runs the Laravel test suite and builds the frontend for pull requests targeting `staging` and pushes to `staging`. A push to `staging` triggers Laravel Forge only after those checks pass.
+
+Set `staging` as the repository's default branch in GitHub under **Settings > General > Default branch** so new pull requests target it by default. The `staging` branch already exists. Protect it in **Settings > Branches** and require the `tests-and-build` check before merging.
+
+For Forge deployments:
+
+1. Configure the Forge site to deploy from the `staging` branch and copy its deployment webhook URL.
+2. Add that URL as the `FORGE_DEPLOY_WEBHOOK` Actions secret under **Settings > Secrets and variables > Actions**. Keep the URL private.
+3. Disable any separate Forge deploy-on-push integration so deployment happens only after GitHub Actions succeeds.
+
+Merging a pull request into `staging` runs CI, then invokes the Forge deployment webhook. Dependabot checks Composer, npm, and GitHub Actions dependencies weekly, grouping updates by ecosystem.
 
 ## Copilot agents and skills
 
