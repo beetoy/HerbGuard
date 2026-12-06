@@ -9,6 +9,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HerbalScannerController;
 use App\Http\Controllers\IntakeController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Internal\SchedulerController;
 use Illuminate\Support\Facades\Route;
 
 /*-------------------------------------------------------------------------- Public routes --------------------------------------------------------------------------*/
@@ -18,6 +19,9 @@ Route::get('/', function () {
     }
     return view('welcome');
 })->name('welcome');
+
+Route::get('/internal/scheduler/run', SchedulerController::class)
+    ->name('internal.scheduler.run');
 
 /*-------------------------------------------------------------------------- Auth routes (guest only) --------------------------------------------------------------------------*/
 Route::middleware('guest')->group(function () {

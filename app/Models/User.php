@@ -118,7 +118,8 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function getProfilePhotoUrlAttribute(): string
     {
-        if ($this->profile_photo && (Storage::disk('local')->exists($this->profile_photo) || Storage::disk('public')->exists($this->profile_photo))) {
+        $privateDisk = config('filesystems.private_disk', 'local');
+        if ($this->profile_photo && (Storage::disk($privateDisk)->exists($this->profile_photo) || Storage::disk('public')->exists($this->profile_photo))) {
             return route('profile.photo');
         }
 
