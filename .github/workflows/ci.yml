@@ -2,7 +2,11 @@ name: CI
 
 on:
   push:
+    branches:
+      - staging
   pull_request:
+    branches:
+      - staging
   workflow_dispatch:
 
 permissions:
@@ -50,3 +54,24 @@ jobs:
 
       - name: Build frontend
         run: npm run build
+
+  deploy:
+    name: Deploy to Laravel Forge
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    needs: tests-and-build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Require Forge deployment webhook
+        env:
+          FORGE_DEPLOY_WEBHOOK: ${{ secrets.FORGE_DEPLOY_WEBHOOK }}
+        run: |
+          if [ -z "$FORGE_DEPLOY_WEBHOOK" ]; then
+            echo "::error::Set the FORGE_DEPLOY_WEBHOOK repository secret to the Laravel Forge deployment URL."
+            exit 1
+          fi
+
+      - name: Trigger Laravel Forge deployment
+        env:
+          FORGE_DEPLOY_WEBHOOK: ${{ secrets.FORGE_DEPLOY_WEBHOOK }}
+        run: curl --fail --silent --show-error --request POST "$FORGE_DEPLOY_WEBHOOK"

@@ -4,37 +4,131 @@ HerbGuard is a Laravel application for browsing herbal plants, tracking intake, 
 
 ## Local development
 
-Requirements: PHP 8.2 or newer with `pdo_mysql`, Composer, Node.js, npm, and a MySQL database/user.
+Follow these steps for a new local installation. Commands are shown for Windows PowerShell; on macOS or Linux, use the equivalent shell commands.
 
-For a fresh checkout, create a MySQL database and user, copy the template, then set `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in `.env` to match. Laravel migrations create tables, but they do not create the MySQL database itself.
+### Prerequisites
+
+Install and make available on your `PATH`:
+
+- [Git for Windows](https://git-scm.com/downloads/win)
+- [PHP for Windows](https://windows.php.net/download/) 8.4.1 or newer, with the extensions required by Laravel and `pdo_mysql`
+- [Composer](https://getcomposer.org/download/) 2
+- [MySQL Community Server](https://dev.mysql.com/downloads/installer/) 8 or a compatible MySQL server
+- [Node.js](https://nodejs.org/en/download) 20.19 or newer (or 22.12 or newer); npm is included with Node.js
+
+Check which PHP and Node versions your terminal will use:
+
+```powershell
+php -v
+php -m
+composer --version
+node --version
+npm --version
+```
+
+If PHP dependencies report a missing extension, enable it for the PHP CLI used by Composer and retry. In particular, `pdo_mysql` is needed to connect to MySQL.
+
+### 1. Get the project
+
+```powershell
+git clone https://github.com/beetoy/HerbGuard.git
+Set-Location HerbGuard
+```
+
+If you already have a checkout, open PowerShell in its project directory instead.
+
+### 2. Create a MySQL database and application user
+
+Start the MySQL server, then connect with an administrator account:
+
+```powershell
+mysql -u root -p
+```
+
+At the MySQL prompt, create a database and a dedicated user. Replace the example password with a strong, unique local password:
+
+```sql
+CREATE DATABASE herbguard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'herbguard'@'127.0.0.1' IDENTIFIED BY 'replace-with-a-strong-password';
+GRANT ALL PRIVILEGES ON herbguard.* TO 'herbguard'@'127.0.0.1';
+EXIT;
+```
+
+Laravel migrations create the application's tables, but do not create the database itself.
+
+### 3. Configure the local environment
+
+Create `.env` from the checked-in template, then open it in a text editor:
 
 ```powershell
 Copy-Item .env.example .env
+notepad .env
 ```
 
-After configuring `.env`, run the setup script:
+Set the database values to match the database and user created above:
 
-```sh
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=herbguard
+DB_USERNAME=herbguard
+DB_PASSWORD=replace-with-a-strong-password
+```
+
+Keep `.env` private and local: do not commit it or put real credentials in `.env.example`. The setup command creates `.env` if it is missing, but it does not overwrite an existing one.
+
+### 4. Install dependencies and initialize the application
+
+From the project directory, run:
+
+```powershell
 composer run setup
 ```
 
-It installs dependencies, generates an application key, runs migrations, imports plants and medicinal uses from `database/data/herbal_plants_dataset.csv`, and builds the frontend. It preserves an existing `.env`.
+This project setup script installs Composer and npm dependencies, generates the Laravel application key, runs database migrations, imports plants and medicinal uses from `database/data/herbal_plants_dataset.csv`, and builds the frontend assets into `public/build`. It needs the MySQL server running and the `.env` database settings configured first.
 
-The database seeder creates an admin during local/demo setup by reading `database/data/admin.csv`; edit that file to change the demo admin. Its password is public demo data, so do not use this account in production. The demo admin seeder is disabled in production.
+Run this setup command once for a fresh environment. It generates an application key; do not casually regenerate the key later, as doing so can make data encrypted with the previous key unreadable.
 
-To create or update the local/demo admin separately later, run:
+### 5. Start the development services
 
-```sh
-php artisan db:seed --class=AdminUserSeeder
+```powershell
+composer run dev
 ```
 
-```sh
-php artisan serve
+This starts the Laravel web server, queue listener, and Vite development server. Open the URL printed by Laravel (normally <http://127.0.0.1:8000>). Keep the terminal open while using the app; press `Ctrl+C` to stop the services.
+
+### 6. Verify the installation
+
+In another terminal opened at the project directory, these commands show the Laravel configuration and migration status and run the test suite:
+
+```powershell
+php artisan about
+php artisan migrate:status
+php artisan test
 ```
 
-The setup leaves third-party integrations unconfigured. Add your own `PLANT_ID_API_KEY`, `GEMINI_API_KEY`, mail credentials, or Google OAuth credentials to your local `.env` if you need those features. Database and service credentials must be provided separately on each machine; do not copy real secrets into `.env.example` or commit `.env`.
+Tests use in-memory SQLite and do not modify the local MySQL database.
 
-For local Google sign-in, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then register `http://127.0.0.1:8000/auth/google/callback` as an authorized redirect URI in Google Cloud Console. The URI must match exactly.
+### Demo admin and optional integrations
+
+Local/demo setup creates or updates an admin using the public demo data in `database/data/admin.csv`. Check that file for the demo login details. Its password is public demo data: change it before any non-demo use. The demo admin seeder is disabled in production. To recreate or update this local/demo account later, run `php artisan db:seed --class=AdminUserSeeder`.
+
+Plant scanning, AI-generated guidance, outgoing email, and Google sign-in require provider credentials and are not enabled by setup alone. Add your own credentials to the local `.env` only if you need those integrations:
+
+- Set `PLANT_ID_API_KEY` and/or `GEMINI_API_KEY` for the corresponding plant scanning features.
+- Configure the mail settings for email features.
+- For Google sign-in, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then register `http://127.0.0.1:8000/auth/google/callback` as an authorized redirect URI in Google Cloud Console. The URI must match exactly.
+
+Database and service credentials must be provided separately on each machine. Never copy real secrets into `.env.example` or commit `.env`.
+
+### Troubleshooting
+
+- **`could not find driver`**: enable `pdo_mysql` in the PHP CLI configuration and confirm it appears in `php -m`.
+- **Connection refused / access denied**: confirm MySQL is running and verify `DB_HOST`, `DB_PORT`, database name, username, and password in `.env`.
+- **Composer platform requirement errors**: run `composer check-platform-reqs` and install or enable the missing PHP extension(s).
+- **Stale configuration after changing `.env`**: run `php artisan config:clear`, then retry.
+- **Frontend assets missing or stale**: run `npm ci` and `npm run build`.
 
 ## Production deployment
 
@@ -42,7 +136,7 @@ These steps target a conventional Linux host or PHP application platform. Platfo
 
 ### Host requirements
 
-- PHP 8.2+ with `pdo_mysql` and the extensions required by `composer check-platform-reqs`
+- PHP 8.4.1+ with `pdo_mysql` and the extensions required by `composer check-platform-reqs`
 - MySQL and a database/user for HerbGuard
 - A web server configured to serve the Laravel `public/` directory, not the repository root
 - HTTPS, writable Laravel `storage/` and `bootstrap/cache/` directories, and persistent storage for `storage/app/private` (uploaded scan and profile images)
@@ -93,23 +187,29 @@ The application health endpoint is `GET /up`.
 
 If credentials previously committed in this repository are still active, revoke or rotate them with their providers before deployment. Removing them from the current template does not erase them from Git history.
 
-## CI and dependency updates
+## CI, staging, and deployment
 
-GitHub Actions runs the Laravel test suite and builds the frontend on pushes and pull requests. Dependabot checks Composer, npm, and GitHub Actions dependencies weekly, grouping updates by ecosystem.
+GitHub Actions runs the Laravel test suite and builds the frontend for pull requests targeting `staging` and pushes to `staging`. A push to `staging` triggers Laravel Forge only after those checks pass.
+
+Set `staging` as the repository's default branch in GitHub under **Settings > General > Default branch** so new pull requests target it by default. The `staging` branch already exists. Protect it in **Settings > Branches** and require the `tests-and-build` check before merging.
+
+For Forge deployments:
+
+1. Configure the Forge site to deploy from the `staging` branch and copy its deployment webhook URL.
+2. Add that URL as the `FORGE_DEPLOY_WEBHOOK` Actions secret under **Settings > Secrets and variables > Actions**. Keep the URL private.
+3. Disable any separate Forge deploy-on-push integration so deployment happens only after GitHub Actions succeeds.
+
+Merging a pull request into `staging` runs CI, then invokes the Forge deployment webhook. Dependabot checks Composer, npm, and GitHub Actions dependencies weekly, grouping updates by ecosystem.
 
 ## Copilot agents and skills
 
-Repository-specific agents are in `.github/agents/`. Task-focused skills are in `.github/skills/` for plant data, demo admin seeding, scanning, intake reminders, and Blade UI work.
+Project-wide agent instructions are in `AGENTS.md`. They apply to workspace tasks in VS Code and are loaded by the SDK runner. The single project agent and task-focused skills are in `agents/` and `agents/skills/`, registered for VS Code in `.vscode/settings.json`. Skills cover plant data, demo admin seeding, scanning, intake reminders, and Blade UI work.
 
-For terminal-driven Copilot SDK usage, install npm dependencies and run a task:
+## Using the HerbGuard development agent
 
-```powershell
-npm ci
-node scripts/use-agents.mjs "Review the scanner upload flow and suggest a focused test"
-node scripts/use-agents.mjs --agent scanner "Review the scanner upload flow and suggest a focused test"
-```
+In VS Code, open Copilot Chat, select **Agent** mode (not **Ask**), then select **HerbGuard** from the agent picker. The agent can inspect and edit project files, run relevant tools, and validate requested changes.
 
-Without `--agent`, Copilot can delegate to the available HerbGuard agents. Choose `backend`, `plant-data`, `scanner`, or `ui` to select one directly. The runner makes relevant skills available and asks before approving tool actions; declining is the default. It requires Node.js `^20.19.0` or `>=22.12.0` and a locally authenticated GitHub Copilot runtime.
+The optional `node scripts/use-agents.mjs` command starts a separate Copilot SDK session and requires an explicit task and an authenticated Copilot SDK runtime. Running it without a task prints instructions for using the agent in Copilot Chat. It is not required for using the agent in VS Code. The agent's five task-focused skills cover plant data, demo admin seeding, scanning, intake reminders, and Blade UI work.
 
 ## Contributing
 
