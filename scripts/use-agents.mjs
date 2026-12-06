@@ -6,6 +6,7 @@ import process from 'node:process';
 import { CopilotClient, RuntimeConnection } from '@microsoft/copilot-sdk';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const projectInstructionsPath = path.join(projectRoot, 'AGENTS.md');
 const agentDirectory = path.join(projectRoot, '.github', 'agents');
 const skillDirectory = path.join(projectRoot, '.github', 'skills');
 const skillAssignments = {
@@ -84,6 +85,11 @@ function readFrontmatter(markdown, filePath) {
 }
 
 async function loadAgents() {
+    const projectInstructions = (await readFile(projectInstructionsPath, 'utf8')).trim();
+    if (!projectInstructions) {
+        throw new Error(`Project instructions are empty: ${projectInstructionsPath}`);
+    }
+
     const files = (await readdir(agentDirectory))
         .filter((file) => file.endsWith('.agent.md'))
         .sort();
@@ -99,6 +105,7 @@ async function loadAgents() {
 
         return {
             ...agent,
+            prompt: `${projectInstructions}\n\n${agent.prompt}`,
             ...(skillAssignments[alias] ? { skills: skillAssignments[alias] } : {}),
             alias,
         };
@@ -161,6 +168,12 @@ async function run() {
         session = await client.createSession({
             workingDirectory: projectRoot,
             model: process.env.COPILOT_MODEL || 'auto',
+            ...(!selectedAgent ? {
+                systemMessage: {
+                    mode: 'append',
+                    content: await readFile(projectInstructionsPath, 'utf8'),
+                },
+            } : {}),
             agents: {
                 definitions: agents.map(({ alias, ...agent }) => agent),
                 ...(selectedAgent ? { selected: selectedAgent.name } : {}),

@@ -99,7 +99,7 @@ GitHub Actions runs the Laravel test suite and builds the frontend on pushes and
 
 ## Copilot agents and skills
 
-Repository-specific agents are in `.github/agents/`. Task-focused skills are in `.github/skills/` for plant data, demo admin seeding, scanning, intake reminders, and Blade UI work.
+Project-wide agent instructions are in `AGENTS.md`. They apply to workspace tasks in VS Code and are loaded by the SDK runner. Specialist agents are in `.github/agents/`, and task-focused skills are in `.github/skills/` for plant data, demo admin seeding, scanning, intake reminders, and Blade UI work.
 
 For terminal-driven Copilot SDK usage, install npm dependencies and run a task:
 
