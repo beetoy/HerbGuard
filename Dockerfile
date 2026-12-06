@@ -49,9 +49,9 @@ RUN chmod +x /usr/local/bin/herbguard-entrypoint
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
-    PORT=8080 \
+    PORT=80 \
     SESSION_SECURE_COOKIE=true
 
-EXPOSE 8080
+EXPOSE 80
 
 ENTRYPOINT ["/usr/local/bin/herbguard-entrypoint"]
