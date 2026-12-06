@@ -109,17 +109,13 @@ Merging a pull request into `staging` runs CI, then invokes the Forge deployment
 
 ## Copilot agents and skills
 
-Project-wide agent instructions are in `AGENTS.md`. They apply to workspace tasks in VS Code and are loaded by the SDK runner. Specialist agents are in `.github/agents/`, and task-focused skills are in `.github/skills/` for plant data, demo admin seeding, scanning, intake reminders, and Blade UI work.
+Project-wide agent instructions are in `AGENTS.md`. They apply to workspace tasks in VS Code and are loaded by the SDK runner. The single project agent and task-focused skills are in `agents/` and `agents/skills/`, registered for VS Code in `.vscode/settings.json`. Skills cover plant data, demo admin seeding, scanning, intake reminders, and Blade UI work.
 
-For terminal-driven Copilot SDK usage, install npm dependencies and run a task:
+## Using the HerbGuard development agent
 
-```powershell
-npm ci
-node scripts/use-agents.mjs "Review the scanner upload flow and suggest a focused test"
-node scripts/use-agents.mjs --agent scanner "Review the scanner upload flow and suggest a focused test"
-```
+In VS Code, open Copilot Chat, select **Agent** mode (not **Ask**), then select **HerbGuard** from the agent picker. The agent can inspect and edit project files, run relevant tools, and validate requested changes.
 
-Without `--agent`, Copilot can delegate to the available HerbGuard agents. Choose `backend`, `plant-data`, `scanner`, or `ui` to select one directly. The runner makes relevant skills available and asks before approving tool actions; declining is the default. It requires Node.js `^20.19.0` or `>=22.12.0` and a locally authenticated GitHub Copilot runtime.
+The optional `node scripts/use-agents.mjs` command starts a separate Copilot SDK session and requires an explicit task and an authenticated Copilot SDK runtime. Running it without a task prints instructions for using the agent in Copilot Chat. It is not required for using the agent in VS Code. The agent's five task-focused skills cover plant data, demo admin seeding, scanning, intake reminders, and Blade UI work.
 
 ## Contributing
 
