@@ -4,7 +4,7 @@ HerbGuard is a Laravel application for browsing herbal plants, tracking intake, 
 
 ## Local development
 
-Requirements: PHP 8.2 or newer with `pdo_mysql`, Composer, Node.js, npm, and a MySQL database/user.
+Requirements: PHP 8.4.1 or newer with `pdo_mysql`, Composer, Node.js, npm, and a MySQL database/user.
 
 For a fresh checkout, create a MySQL database and user, copy the template, then set `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in `.env` to match. Laravel migrations create tables, but they do not create the MySQL database itself.
 
@@ -42,7 +42,7 @@ These steps target a conventional Linux host or PHP application platform. Platfo
 
 ### Host requirements
 
-- PHP 8.2+ with `pdo_mysql` and the extensions required by `composer check-platform-reqs`
+- PHP 8.4.1+ with `pdo_mysql` and the extensions required by `composer check-platform-reqs`
 - MySQL and a database/user for HerbGuard
 - A web server configured to serve the Laravel `public/` directory, not the repository root
 - HTTPS, writable Laravel `storage/` and `bootstrap/cache/` directories, and persistent storage for `storage/app/private` (uploaded scan and profile images)
