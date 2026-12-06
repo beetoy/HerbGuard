@@ -10,11 +10,18 @@ class AdminUserSeeder extends Seeder
 {
     public function run(): void
     {
+        $email = config('herbguard.admin.email');
+        $password = config('herbguard.admin.password');
+
+        if (! $email || ! $password) {
+            throw new \RuntimeException('Set ADMIN_EMAIL and ADMIN_PASSWORD before seeding the admin user.');
+        }
+
         User::updateOrCreate(
-            ['email' => env('ADMIN_EMAIL', 'johnmrcabalos1@gmail.com')],
+            ['email' => $email],
             [
-                'name' => env('ADMIN_NAME', 'Administrator'),
-                'password' => Hash::make(env('ADMIN_PASSWORD', 'adminHerbGuard@21')),
+                'name' => config('herbguard.admin.name', 'Administrator'),
+                'password' => Hash::make($password),
                 'role' => 'admin',
             ]
         );

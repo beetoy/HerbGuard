@@ -43,7 +43,19 @@ return [
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-        'redirect' => '/auth/google/callback',
+        'redirect' => env(
+            'GOOGLE_REDIRECT_URI',
+            rtrim((string) env('APP_URL', 'http://localhost'), '/').'/auth/google/callback'
+        ),
+    ],
+
+    'plant_id' => [
+        'api_key' => env('PLANT_ID_API_KEY'),
+        'api_url' => env('PLANT_ID_API_URL', 'https://api.plant.id/v3/identify'),
+    ],
+
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
     ],
 
 ];

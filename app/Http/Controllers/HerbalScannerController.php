@@ -15,8 +15,8 @@ class HerbalScannerController extends Controller
     
     public function __construct()
     {
-        $this->plantIdApiUrl = env('PLANT_ID_API_URL', 'https://api.plant.id/v3/identify');
-        $this->plantIdApiKey = env('PLANT_ID_API_KEY', '');
+        $this->plantIdApiUrl = config('services.plant_id.api_url');
+        $this->plantIdApiKey = config('services.plant_id.api_key', '');
     }
 
     /**
@@ -557,7 +557,7 @@ class HerbalScannerController extends Controller
      */
     private function generateFallbackGuidance(string $plantName, ?string $scientificName = null): array
     {
-        $apiKey = env('GEMINI_API_KEY');
+        $apiKey = config('services.gemini.api_key');
 
         if (!$apiKey) {
             return [
@@ -686,7 +686,7 @@ class HerbalScannerController extends Controller
     private function callGeminiGenerate(string $apiKey, string $prompt)
     {
         return \Illuminate\Support\Facades\Http::timeout(15)->post(
-            'https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=' . $apiKey,
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' . $apiKey,
             [
                 'contents' => [[
                     'parts' => [['text' => $prompt]]
@@ -862,8 +862,54 @@ class HerbalScannerController extends Controller
      */
     private function saveScan($scannedName, $scientificName, $confidence, $imagePath, $plantId, $medicinalUse, $foundInDatabase, $scanData)
     {
+        $userId = auth()->id();
+
+        $query = Scan::where('user_id', $userId);
+        
+        if ($plantId) {
+            $query->where('plant_id', $plantId);
+        } elseif ($scientificName) {
+            $query->where('scientific_name', $scientificName);
+        } else {
+            $query->where('scanned_name', $scannedName);
+        }
+
+        $existingScan = $query->first();
+
+        if ($existingScan) {
+            // Delete old image if it exists and is different
+            if ($existingScan->image_path && $existingScan->image_path !== $imagePath) {
+                try {
+                    if (strpos($existingScan->image_path, 'images/') === 0) {
+                        $filePath = public_path($existingScan->image_path);
+                        if (file_exists($filePath)) {
+                            unlink($filePath);
+                        }
+                    } elseif (Storage::disk('local')->exists($existingScan->image_path)) {
+                        Storage::disk('local')->delete($existingScan->image_path);
+                    } else {
+                        Storage::disk('public')->delete($existingScan->image_path);
+                    }
+                } catch (\Exception $e) {
+                    \Log::warning('Could not delete old image file during scan update: ' . $e->getMessage());
+                }
+            }
+
+            $existingScan->update([
+                'scanned_name' => $scannedName,
+                'scientific_name' => $scientificName,
+                'confidence' => max($existingScan->confidence, $confidence),
+                'image_path' => $imagePath,
+                'medicinal_use' => $medicinalUse,
+                'found_in_database' => $foundInDatabase,
+                'scan_data' => $scanData,
+            ]);
+
+            return $existingScan;
+        }
+
         $scan = Scan::create([
-            'user_id' => auth()->id(),
+            'user_id' => $userId,
             'plant_id' => $plantId,
             'scanned_name' => $scannedName,
             'scientific_name' => $scientificName,
