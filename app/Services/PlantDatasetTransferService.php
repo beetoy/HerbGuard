@@ -34,8 +34,29 @@ class PlantDatasetTransferService
     public function import(UploadedFile $file): array
     {
         $extension = strtolower($file->getClientOriginalExtension());
+        $path = $file->getRealPath();
+
+        if ($path === false) {
+            throw ValidationException::withMessages([
+                'dataset_file' => 'The uploaded dataset could not be read.',
+            ]);
+        }
+
+        return $this->importFile($path, $extension);
+    }
+
+    public function importFile(string $path, string $extension): array
+    {
+        $extension = strtolower($extension);
+
+        if (! in_array($extension, ['csv', 'xlsx'], true)) {
+            throw ValidationException::withMessages([
+                'dataset_file' => 'The file must be a CSV or XLSX file.',
+            ]);
+        }
+
         $reader = $extension === 'csv' ? new CsvReader : new XlsxReader;
-        $reader->open($file->getRealPath());
+        $reader->open($path);
 
         $records = [];
         $skipped = 0;

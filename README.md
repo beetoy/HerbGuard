@@ -18,13 +18,15 @@ After configuring `.env`, run the setup script:
 composer run setup
 ```
 
-It installs dependencies, generates an application key, runs migrations, imports the plant dataset, and builds the frontend. It preserves an existing `.env`. You can then start the app:
+It installs dependencies, generates an application key, runs migrations, imports plants and medicinal uses from `database/data/herbal_plants_dataset.csv`, and builds the frontend. It preserves an existing `.env`. You can then start the app:
 
 ```sh
 php artisan serve
 ```
 
 The setup leaves third-party integrations unconfigured. Add your own `PLANT_ID_API_KEY`, `GEMINI_API_KEY`, mail credentials, or Google OAuth credentials to your local `.env` if you need those features. Database and service credentials must be provided separately on each machine; do not copy real secrets into `.env.example` or commit `.env`.
+
+For local Google sign-in, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then register `http://127.0.0.1:8000/auth/google/callback` as an authorized redirect URI in Google Cloud Console. The URI must match exactly.
 
 ## Production deployment
 
@@ -80,8 +82,6 @@ HerbGuard sends intake reminders at 9:00, 12:00, and 18:00 in the configured app
 ```
 
 The application health endpoint is `GET /up`.
-
-ngrok is only for exposing a local development server during demos or webhook testing. It is not part of production deployment.
 
 ## Credential hygiene
 
