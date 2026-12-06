@@ -12,14 +12,14 @@
         "php": "^8.2",
         "laravel/framework": "^12.0",
         "laravel/socialite": "^5.26",
-        "laravel/tinker": "^2.10.1",
-        "openspout/openspout": "^4.28",
+        "laravel/tinker": "^3.2.0",
+        "openspout/openspout": "^5.15",
         "paragonie/constant_time_encoding": "*",
         "spomky-labs/otphp": "*"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
-        "laravel/boost": "2.0",
+        "laravel/boost": "2.11.1",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.24",
         "laravel/sail": "^1.41",
