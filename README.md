@@ -12,21 +12,21 @@ For a fresh checkout, create a MySQL database and user, copy the template, then 
 Copy-Item .env.example .env
 ```
 
-After setup, create an admin interactively without hardcoding credentials or storing them in `.env`:
-
-```sh
-php artisan db:seed --class=AdminUserSeeder
-```
-
-The seeder prompts for the email, name, and password; password input is hidden and must be at least 12 characters. It creates or updates the account matching that email. For non-interactive setup, you can still set `ADMIN_EMAIL`, `ADMIN_NAME`, and `ADMIN_PASSWORD` in `.env`.
-
-Then run the setup script:
+After configuring `.env`, run the setup script:
 
 ```sh
 composer run setup
 ```
 
-It installs dependencies, generates an application key, runs migrations, imports plants and medicinal uses from `database/data/herbal_plants_dataset.csv`, and builds the frontend. It preserves an existing `.env`. You can then start the app:
+It installs dependencies, generates an application key, runs migrations, imports plants and medicinal uses from `database/data/herbal_plants_dataset.csv`, and builds the frontend. It preserves an existing `.env`.
+
+The database seeder creates an admin during local/demo setup by reading `database/data/admin.csv`; edit that file to change the demo admin. Its password is public demo data, so do not use this account in production. The demo admin seeder is disabled in production.
+
+To create or update the local/demo admin separately later, run:
+
+```sh
+php artisan db:seed --class=AdminUserSeeder
+```
 
 ```sh
 php artisan serve
@@ -68,8 +68,6 @@ These steps target a conventional Linux host or PHP application platform. Platfo
    - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI=https://your-domain/auth/google/callback` if Google sign-in is enabled; register that exact callback URL with Google
    - `PLANT_ID_API_KEY` and `GEMINI_API_KEY` if plant scanning and AI-generated guidance are enabled
 
-   Keep `ADMIN_EMAIL` and `ADMIN_PASSWORD` unset except during initial seeding. Set them temporarily for the one-time seed command. The admin seeder now refuses to run without explicit credentials and has no built-in default account.
-
 3. Run database setup after the production environment is configured:
 
    ```sh
@@ -77,7 +75,7 @@ These steps target a conventional Linux host or PHP application platform. Platfo
    php artisan db:seed --force
    ```
 
-   Run `db:seed` only for initial setup: it creates the configured admin and imports the plant dataset. Use a unique, strong admin password. After seeding, remove `ADMIN_PASSWORD` from the runtime environment, then run `php artisan optimize` so the cached configuration does not retain it.
+   Run `db:seed` to import the plant dataset. The demo admin is skipped in production; provision a production admin separately using a secure, deployment-specific process.
 
 4. Configure the web server's document root to `public/`, grant the app user write access to `storage/` and `bootstrap/cache/`, and ensure uploaded files under `storage/app/private` survive releases/restarts. Back up the database and uploaded files.
 

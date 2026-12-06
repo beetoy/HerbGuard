@@ -2,10 +2,9 @@
 
 use Database\Seeders\AdminUserSeeder;
 
-test('admin seeding requires explicit credentials', function () {
-    config()->set('herbguard.admin.email', null);
-    config()->set('herbguard.admin.password', null);
+test('demo admin seeding is blocked in production', function () {
+    app()->detectEnvironment(fn () => 'production');
 
     expect(fn () => app(AdminUserSeeder::class)->run())
-        ->toThrow(RuntimeException::class, 'Set ADMIN_EMAIL and ADMIN_PASSWORD');
+        ->toThrow(RuntimeException::class, 'The demo admin CSV must not be used in production.');
 });

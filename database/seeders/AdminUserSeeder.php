@@ -10,55 +10,54 @@ class AdminUserSeeder extends Seeder
 {
     public function run(): void
     {
-        $email = config('herbguard.admin.email');
-        $name = config('herbguard.admin.name', 'Administrator');
-        $password = config('herbguard.admin.password');
-        $interactive = ! $email || ! $password;
-
-        if ($interactive && ! $this->command) {
-            throw new \RuntimeException(
-                'Set ADMIN_EMAIL and ADMIN_PASSWORD or run this seeder through Artisan to enter them interactively.'
-            );
+        if (app()->environment('production')) {
+            throw new \RuntimeException('The demo admin CSV must not be used in production.');
         }
 
-        if (! $email) {
-            $email = trim((string) $this->command->ask('Admin email'));
-        }
+        [$name, $email, $password] = $this->readDemoAdmin();
 
-        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new \RuntimeException('A valid admin email address is required.');
-        }
-
-        if ($interactive) {
-            $name = trim((string) $this->command->ask('Admin name', $name ?: 'Administrator'));
-        } elseif (! $name) {
-            $name = 'Administrator';
-        }
-
-        if (! $name) {
+        if (! is_string($name) || trim($name) === '') {
             throw new \RuntimeException('An admin name is required.');
         }
 
-        if (! $password) {
-            $password = $this->command->secret('Admin password (at least 12 characters)');
-            $confirmation = $this->command->secret('Confirm admin password');
-
-            if (! is_string($password) || ! hash_equals($password, (string) $confirmation)) {
-                throw new \RuntimeException('The admin passwords do not match.');
-            }
+        if (! is_string($email) || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new \RuntimeException('A valid admin email address is required.');
         }
 
-        if (strlen($password) < 12) {
-            throw new \RuntimeException('The admin password must be at least 12 characters.');
+        if (! is_string($password) || $password === '') {
+            throw new \RuntimeException('An admin password is required.');
         }
 
         User::updateOrCreate(
             ['email' => strtolower($email)],
             [
-                'name' => $name,
+                'name' => trim($name),
                 'password' => Hash::make($password),
                 'role' => 'admin',
             ]
         );
+    }
+
+    private function readDemoAdmin(): array
+    {
+        $path = database_path('data/admin.csv');
+
+        if (! is_readable($path)) {
+            throw new \RuntimeException("Demo admin CSV is missing or unreadable: {$path}");
+        }
+
+        $lines = file($path, FILE_IGNORE_NEW_LINES);
+
+        if ($lines === false) {
+            throw new \RuntimeException("Unable to read demo admin CSV: {$path}");
+        }
+
+        $rows = array_map('str_getcsv', $lines);
+
+        if (count($rows) !== 2 || $rows[0] !== ['name', 'email', 'password'] || count($rows[1]) !== 3) {
+            throw new \RuntimeException('Demo admin CSV must contain a header and exactly one name,email,password row.');
+        }
+
+        return $rows[1];
     }
 }
