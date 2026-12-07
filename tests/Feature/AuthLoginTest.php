@@ -25,7 +25,7 @@ test('locked login displays one lockout message without an attempts warning', fu
     $page->assertDontSee('attempts remaining');
 });
 
-test('failed login shows the server-reported remaining attempts', function () {
+test('first failed login shows four remaining attempts', function () {
     $user = User::factory()->create();
 
     $response = $this->post(route('login'), [
@@ -34,8 +34,23 @@ test('failed login shows the server-reported remaining attempts', function () {
     ]);
 
     $response->assertSessionHasErrors([
-        'attempts_remaining' => 'Attempts remaining: 3',
+        'attempts_remaining' => 'Attempts remaining: 4',
     ]);
+});
+
+test('fifth failed login locks the account', function () {
+    $user = User::factory()->create(['login_attempts' => 4]);
+
+    $response = $this->post(route('login'), [
+        'name' => $user->name,
+        'password' => 'incorrect-password',
+    ]);
+
+    $response->assertSessionHasErrors('login');
+    $user->refresh();
+
+    expect($user->login_attempts)->toBe(User::MAX_LOGIN_ATTEMPTS)
+        ->and($user->isLocked())->toBeTrue();
 });
 
 test('successful login resets failed attempts and expired lockout', function () {

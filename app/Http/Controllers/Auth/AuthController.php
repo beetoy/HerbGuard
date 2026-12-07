@@ -72,7 +72,7 @@ class AuthController extends Controller
             if ($user) {
                 $user->incrementLoginAttempts();
 
-                if ($user->login_attempts >= 4) {
+                if ($user->login_attempts >= User::MAX_LOGIN_ATTEMPTS) {
                     throw ValidationException::withMessages([
                         'login' => __('Account locked due to too many failed login attempts. Please try again in 15 minutes.'),
                     ]);
@@ -80,7 +80,7 @@ class AuthController extends Controller
 
                 throw ValidationException::withMessages([
                     'attempts_remaining' => __('Attempts remaining: :attempts', [
-                        'attempts' => 4 - $user->login_attempts,
+                        'attempts' => User::MAX_LOGIN_ATTEMPTS - $user->login_attempts,
                     ]),
                 ]);
             }
