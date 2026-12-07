@@ -16,15 +16,16 @@
         <div class="alert alert-success">{{ session('status') }}</div>
     @endif
 
-    @if ($errors->has('name'))
-        <div class="alert alert-danger">{{ $errors->first('name') }}</div>
+    @if ($errors->has('login'))
+        <div class="alert alert-danger">{{ $errors->first('login') }}</div>
     @endif
 
-    {{-- Rate limit warning (shown after failed attempts) --}}
-    <div class="rate-warning" id="rate-warning" style="display:none">
-        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1.2"/><path d="M6.5 4v3M6.5 9h.01" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-        <span id="rate-text">5 attempts remaining</span>
-    </div>
+    @if ($errors->has('attempts_remaining'))
+        <div class="rate-warning" id="rate-warning">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1.2"/><path d="M6.5 4v3M6.5 9h.01" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            <span id="rate-text">{{ $errors->first('attempts_remaining') }}</span>
+        </div>
+    @endif
 
     <form method="POST" action="{{ route('login') }}" id="signin-form" novalidate>
         @csrf
