@@ -42,7 +42,7 @@ class AuthController extends Controller
             $minutesRemaining = (int) ceil(now()->diffInSeconds($user->locked_until, absolute: false) / 60);
             
             throw ValidationException::withMessages([
-                'name' => __('Account locked due to too many failed login attempts. Please try again in :minutes mins.', [
+                'login' => __('Account locked due to too many failed login attempts. Please try again in :minutes mins.', [
                     'minutes' => max(1, $minutesRemaining),
                 ]),
             ]);
@@ -71,13 +71,17 @@ class AuthController extends Controller
             // Credentials are wrong - increment attempts
             if ($user) {
                 $user->incrementLoginAttempts();
-                
+
+                if ($user->login_attempts >= 4) {
+                    throw ValidationException::withMessages([
+                        'login' => __('Account locked due to too many failed login attempts. Please try again in 15 minutes.'),
+                    ]);
+                }
+
                 throw ValidationException::withMessages([
-                    'name' => $user->login_attempts >= 4 
-                        ? __('Account locked due to too many failed login attempts. Please try again in 15 minutes.')
-                        : __('Attempts remaining: :attempts', [
-                            'attempts' => 4 - $user->login_attempts,
-                        ]),
+                    'attempts_remaining' => __('Attempts remaining: :attempts', [
+                        'attempts' => 4 - $user->login_attempts,
+                    ]),
                 ]);
             }
 

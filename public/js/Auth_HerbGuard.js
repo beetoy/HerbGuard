@@ -40,24 +40,6 @@ function togglePw(inputId, btn) {
 }
 
 /* ============================================================
-   Sign-in: attempt tracking
-   ============================================================ */
-let signinAttempts = 5;
-
-function trackAttempt() {
-    const warning = document.getElementById('rate-warning');
-    if (!warning) return;
-    signinAttempts = Math.max(0, signinAttempts - 1);
-    const text = document.getElementById('rate-text');
-    if (text) text.textContent = `${signinAttempts} attempt${signinAttempts === 1 ? '' : 's'} remaining`;
-    warning.style.display = 'flex';
-    if (signinAttempts <= 0) {
-        const btn = document.getElementById('signin-btn');
-        if (btn) btn.disabled = true;
-    }
-}
-
-/* ============================================================
    Sign-up: Name validation
    ============================================================ */
 function validateName(onBlur = false) {
@@ -301,12 +283,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    /* Track failed sign-in from server response (flash) */
-    const rateWarning = document.getElementById('rate-warning');
-    if (rateWarning && document.querySelector('.alert-danger')) {
-        trackAttempt();
-    }
-    
     /* Reset password form */
     const resetForm = document.getElementById('reset-form');
     if (resetForm) {
