@@ -14,6 +14,8 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable;
 
+    public const MAX_LOGIN_ATTEMPTS = 5;
+
     protected $fillable = [
         'name',
         'email',
@@ -144,8 +146,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         $this->increment('login_attempts');
 
-        // Lock after 5 failed attempts for 15 minutes
-        if ($this->login_attempts >= 4) {
+        if ($this->login_attempts >= self::MAX_LOGIN_ATTEMPTS) {
             $this->update(['locked_until' => now()->addMinutes(15)]);
         }
     }

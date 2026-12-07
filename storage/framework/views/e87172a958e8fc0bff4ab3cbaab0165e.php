@@ -14,15 +14,16 @@
         <div class="alert alert-success"><?php echo e(session('status')); ?></div>
     <?php endif; ?>
 
-    <?php if($errors->has('name')): ?>
-        <div class="alert alert-danger"><?php echo e($errors->first('name')); ?></div>
+    <?php if($errors->has('login')): ?>
+        <div class="alert alert-danger"><?php echo e($errors->first('login')); ?></div>
     <?php endif; ?>
 
-    
-    <div class="rate-warning" id="rate-warning" style="display:none">
-        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1.2"/><path d="M6.5 4v3M6.5 9h.01" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-        <span id="rate-text">5 attempts remaining</span>
-    </div>
+    <?php if($errors->has('attempts_remaining')): ?>
+        <div class="rate-warning" id="rate-warning">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="6" stroke="currentColor" stroke-width="1.2"/><path d="M6.5 4v3M6.5 9h.01" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            <span id="rate-text"><?php echo e($errors->first('attempts_remaining')); ?></span>
+        </div>
+    <?php endif; ?>
 
     <form method="POST" action="<?php echo e(route('login')); ?>" id="signin-form" novalidate>
         <?php echo csrf_field(); ?>
