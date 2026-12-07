@@ -42,6 +42,8 @@ function togglePw(inputId, btn) {
 /* ============================================================
    Sign-in: attempt tracking
    ============================================================ */
+let signinAttempts = 5;
+
 function trackAttempt() {
     const warning = document.getElementById('rate-warning');
     if (!warning) return;
