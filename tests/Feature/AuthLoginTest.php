@@ -37,3 +37,23 @@ test('failed login shows the server-reported remaining attempts', function () {
         'attempts_remaining' => 'Attempts remaining: 3',
     ]);
 });
+
+test('successful login resets failed attempts and expired lockout', function () {
+    $user = User::factory()->create([
+        'password' => 'correct-password',
+        'login_attempts' => 2,
+        'locked_until' => now()->subMinute(),
+    ]);
+
+    $response = $this->post(route('login'), [
+        'name' => $user->email,
+        'password' => 'correct-password',
+    ]);
+
+    $response->assertRedirect();
+    $this->assertAuthenticatedAs($user);
+    $user->refresh();
+
+    expect($user->login_attempts)->toBe(0)
+        ->and($user->locked_until)->toBeNull();
+});
