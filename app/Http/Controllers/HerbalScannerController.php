@@ -52,6 +52,16 @@ class HerbalScannerController extends Controller
                     throw new \Exception('Failed to store uploaded image.');
                 }
             } catch (\Exception $e) {
+                if ($this->privateDiskName() === 's3') {
+                    \Log::error('Scanner S3 configuration status', [
+                        'key_configured' => (bool) config('filesystems.disks.s3.key'),
+                        'secret_configured' => (bool) config('filesystems.disks.s3.secret'),
+                        'bucket_configured' => (bool) config('filesystems.disks.s3.bucket'),
+                        'region_configured' => (bool) config('filesystems.disks.s3.region'),
+                        'endpoint_configured' => (bool) config('filesystems.disks.s3.endpoint'),
+                    ]);
+                }
+
                 throw new \Exception('File storage failed: ' . $e->getMessage());
             }
 
