@@ -56,6 +56,8 @@ class HerbalScannerController extends Controller
                     \Log::error('Scanner S3 configuration status', [
                         'key_configured' => (bool) config('filesystems.disks.s3.key'),
                         'secret_configured' => (bool) config('filesystems.disks.s3.secret'),
+                        'key_in_process_environment' => $this->environmentVariableIsSet('AWS_ACCESS_KEY_ID'),
+                        'secret_in_process_environment' => $this->environmentVariableIsSet('AWS_SECRET_ACCESS_KEY'),
                         'bucket_configured' => (bool) config('filesystems.disks.s3.bucket'),
                         'region_configured' => (bool) config('filesystems.disks.s3.region'),
                         'endpoint_configured' => (bool) config('filesystems.disks.s3.endpoint'),
@@ -973,5 +975,12 @@ class HerbalScannerController extends Controller
     private function privateDiskName(): string
     {
         return (string) config('filesystems.private_disk', 'local');
+    }
+
+    private function environmentVariableIsSet(string $name): bool
+    {
+        return (getenv($name) !== false && getenv($name) !== '')
+            || (isset($_ENV[$name]) && $_ENV[$name] !== '')
+            || (isset($_SERVER[$name]) && $_SERVER[$name] !== '');
     }
 }
