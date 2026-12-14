@@ -462,17 +462,18 @@ class HerbalScannerController extends Controller
                 ? ($taxonomy['scientific_name'] ?? $taxonomy['scientificName'] ?? null)
                 : (is_string($taxonomy) ? $taxonomy : null);
             $commonNames = $details['common_names'] ?? [];
+            $providerName = $topResult['name'] ?? null;
 
             if (!$scientificName && is_array($taxonomy) && isset($taxonomy['genus'], $taxonomy['species'])) {
                 $scientificName = $taxonomy['genus'].' '.$taxonomy['species'];
             }
 
+            $commonName = is_array($commonNames) ? ($commonNames[0] ?? null) : null;
+
             return [
                 'success' => true,
-                'plant_name' => (is_array($commonNames) ? ($commonNames[0] ?? null) : null)
-                    ?? $topResult['plant_name']
-                    ?? 'Unknown Plant',
-                'scientific_name' => $scientificName,
+                'plant_name' => $commonName ?: ($topResult['plant_name'] ?? $providerName ?? 'Unknown Plant'),
+                'scientific_name' => $scientificName ?: $providerName,
                 'confidence' => $topResult['probability'] ?? 0.5,
                 'source' => 'plant.id',
             ];

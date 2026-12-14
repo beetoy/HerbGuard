@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Plant;
 use App\Models\Scan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -63,6 +64,34 @@ test('scanner stores successful uploads on the configured private disk', functio
 
     Storage::disk('s3')->assertExists($scan->image_path);
     expect($scan->image_url)->toBe(route('scan.image', $scan));
+});
+
+test('scanner uses the v3 suggestion name when common names are omitted', function () {
+    useS3PrivateStorage();
+    config(['services.plant_id.api_key' => 'test-key']);
+    Plant::create([
+        'common_name' => 'Japanese maple',
+        'scientific_name' => 'Acer palmatum',
+    ]);
+
+    Http::fake(['*' => Http::response([
+        'result' => [
+            'classification' => [
+                'suggestions' => [[
+                    'name' => 'Acer palmatum',
+                    'probability' => 0.82,
+                    'details' => [],
+                ]],
+            ],
+        ],
+    ], 200)]);
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('herbal-scanner.upload'), ['image' => validPlantImage()])
+        ->assertOk()
+        ->assertJsonPath('scanned_name', 'Acer palmatum')
+        ->assertJsonPath('plant.common_name', 'Japanese maple')
+        ->assertJsonPath('found_in_database', true);
 });
 
 test('scanner removes the private upload when plant identification fails', function () {
