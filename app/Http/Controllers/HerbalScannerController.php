@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\Storage;
 
 class HerbalScannerController extends Controller
 {
-    private $plantIdApiUrl;
-    private $plantIdApiKey;
+    private ?string $plantIdApiUrl;
+    private ?string $plantIdApiKey;
     
     public function __construct()
     {
@@ -57,7 +57,7 @@ class HerbalScannerController extends Controller
 
             // Call AI API for plant detection
             try {
-                $aiResult = $this->detectPlantWithAI($imagePath);
+                $aiResult = $this->detectPlantWithAI($imagePath, $request->file('image')->getMimeType());
             } catch (\Exception $e) {
                 Storage::disk($this->privateDiskName())->delete($imagePath);
                 $imagePath = null;
@@ -363,13 +363,20 @@ class HerbalScannerController extends Controller
      * @param string $imagePath - path relative to the configured storage disk
      * @return array
      */
-    private function detectPlantWithAI($imagePath)
+    private function detectPlantWithAI(string $imagePath, ?string $mimeType): array
     {
         try {
-            if (!$this->plantIdApiKey) {
+            if (!$this->plantIdApiKey || !$this->plantIdApiUrl) {
                 return [
                     'success' => false,
-                    'message' => 'PLANT_ID_API_KEY is not configured'
+                    'message' => 'Plant identification is not configured'
+                ];
+            }
+
+            if (!in_array($mimeType, ['image/jpeg', 'image/png', 'image/gif'], true)) {
+                return [
+                    'success' => false,
+                    'message' => 'Unsupported image format'
                 ];
             }
 
@@ -398,161 +405,70 @@ class HerbalScannerController extends Controller
                 ];
             }
 
-            // Try different plant.id API endpoints
-            $endpoints = [
-                'https://plant.id/api/v3/identification',       // Correct v3 endpoint
-                'https://plant.id/api/v3',                      // Alternative
-                'https://api.plant.id/v2/identify',             // Fallback to v2
-            ];
+            $response = Http::withHeaders(['Api-Key' => $this->plantIdApiKey])
+                ->timeout(30)
+                ->post($this->plantIdApiUrl, [
+                    'images' => ["data:{$mimeType};base64,{$imageBase64}"],
+                    'similar_images' => true,
+                ]);
 
-            $lastError = null;
+            if (!$response->successful()) {
+                \Log::warning('Plant identification provider returned an unsuccessful response', [
+                    'status' => $response->status(),
+                ]);
 
-            foreach ($endpoints as $endpoint) {
-                try {
-                    \Log::info('Trying plant.id endpoint: ' . $endpoint);
-
-                    // Prepare request for plant.id v3 API
-                    $payload = [
-                        "images" => ["data:image/jpeg;base64," . $imageBase64],
-                        "modifiers" => ["similar_images"],
-                        "plant_language" => "en",
-                        "plant_details" => ["common_names", "url", "wiki_description", "taxonomy", "edible_parts", "watering", "plant_care"]
-                    ];
-
-                    \Log::debug('Request payload keys: ' . implode(', ', array_keys($payload)));
-
-                    // Send request to plant.id API
-                    $response = Http::timeout(30)
-                        ->post($endpoint, [
-                            'api_key' => $this->plantIdApiKey,
-                            ...$payload
-                        ]);
-
-                    $statusCode = $response->status();
-                    \Log::info('plant.id API response status: ' . $statusCode . ' for endpoint: ' . $endpoint);
-                    
-                    $responseBody = $response->body();
-                    \Log::debug('plant.id response (first 500 chars): ' . substr($responseBody, 0, 500));
-
-                    if ($statusCode === 200 || $statusCode === 201) {
-                        $data = $response->json();
-                        
-                        // Check for successful identification (v3 response format)
-                        if (isset($data['result']['classification']['suggestions']) && count($data['result']['classification']['suggestions']) > 0) {
-                            $suggestions = $data['result']['classification']['suggestions'];
-                            $topResult = $suggestions[0];
-                            
-                            $plantName = $topResult['plant_name'] ?? 'Unknown Plant';
-                            $scientificName = null;
-                            
-                            if (isset($topResult['plant_details']['common_names']) && is_array($topResult['plant_details']['common_names']) && count($topResult['plant_details']['common_names']) > 0) {
-                                $plantName = $topResult['plant_details']['common_names'][0];
-                            }
-                            
-                            // Extract scientific name from taxonomy - try multiple possible paths
-                            if (isset($topResult['plant_details']['taxonomy'])) {
-                                $taxonomy = $topResult['plant_details']['taxonomy'];
-                                \Log::debug('taxonomy structure:', ['taxonomy' => $taxonomy]);
-                                
-                                // Try different field names
-                                if (is_array($taxonomy)) {
-                                    $scientificName = $taxonomy['scientific_name'] ?? $taxonomy['scientificName'] ?? null;
-                                    if (!$scientificName && isset($taxonomy['genus']) && isset($taxonomy['species'])) {
-                                        $scientificName = $taxonomy['genus'] . ' ' . $taxonomy['species'];
-                                    }
-                                } else if (is_string($taxonomy)) {
-                                    // If taxonomy is just a string, it might be the scientific name
-                                    $scientificName = $taxonomy;
-                                }
-                            }
-                            
-                            \Log::info('plant.id successfully identified plant: ' . $plantName . ($scientificName ? ' (' . $scientificName . ')' : ''));
-                            \Log::debug('Scientific name extraction result', ['scientificName' => $scientificName, 'topResult' => $topResult]);
-                            
-                            return [
-                                'success' => true,
-                                'plant_name' => $plantName,
-                                'scientific_name' => $scientificName,
-                                'confidence' => $topResult['probability'] ?? 0.5,
-                                'source' => 'plant.id'
-                            ];
-                        } elseif (isset($data['is_plant']) && $data['is_plant']) {
-                            // v2 response format (fallback)
-                            if (isset($data['suggestions']) && count($data['suggestions']) > 0) {
-                                $topResult = $data['suggestions'][0];
-                                
-                                $plantName = $topResult['plant_name'] ?? 'Unknown Plant';
-                                $scientificName = null;
-                                
-                                // In v2, plant_name might be the scientific name directly
-                                // Check if it looks like a scientific name (Capitalized Lowercase format)
-                                if (preg_match('/^[A-Z][a-z]+\s+[a-z]+/', $plantName)) {
-                                    $scientificName = $plantName;
-                                    \Log::debug('v2 response: plant_name appears to be scientific name: ' . $scientificName);
-                                }
-                                
-                                // Try to extract common names from plant_details if available
-                                if (isset($topResult['plant_details']['common_names']) && is_array($topResult['plant_details']['common_names']) && count($topResult['plant_details']['common_names']) > 0) {
-                                    $plantName = $topResult['plant_details']['common_names'][0];
-                                }
-                                
-                                // Extract scientific name from taxonomy if available and not already extracted
-                                if (!$scientificName && isset($topResult['plant_details']['taxonomy'])) {
-                                    $taxonomy = $topResult['plant_details']['taxonomy'];
-                                    \Log::debug('v2 taxonomy structure:', ['taxonomy' => $taxonomy]);
-                                    
-                                    if (is_array($taxonomy)) {
-                                        $scientificName = $taxonomy['scientific_name'] ?? $taxonomy['scientificName'] ?? null;
-                                        if (!$scientificName && isset($taxonomy['genus']) && isset($taxonomy['species'])) {
-                                            $scientificName = $taxonomy['genus'] . ' ' . $taxonomy['species'];
-                                        }
-                                    } else if (is_string($taxonomy)) {
-                                        $scientificName = $taxonomy;
-                                    }
-                                }
-                                
-                                \Log::info('plant.id successfully identified plant (v2 format): ' . $plantName . ($scientificName ? ' (' . $scientificName . ')' : ''));
-                                \Log::debug('v2 Scientific name extraction result', ['scientificName' => $scientificName, 'plantName' => $plantName]);
-                                
-                                return [
-                                    'success' => true,
-                                    'plant_name' => $plantName,
-                                    'scientific_name' => $scientificName,
-                                    'confidence' => $topResult['probability'] ?? $topResult['similar_images'] ?? 0.5,
-                                    'source' => 'plant.id'
-                                ];
-                            }
-                        }
-                    }
-                    
-                    $lastError = 'Status: ' . $statusCode . ' - ' . substr($responseBody, 0, 100);
-                    \Log::debug('Endpoint ' . $endpoint . ' returned ' . $statusCode);
-                    
-                } catch (\Exception $e) {
-                    $lastError = $e->getMessage();
-                    \Log::debug('Exception for endpoint ' . $endpoint . ': ' . $e->getMessage());
-                    continue;
-                }
+                return [
+                    'success' => false,
+                    'message' => 'Plant identification service returned HTTP '.$response->status(),
+                ];
             }
 
-            // If all endpoints failed
-            \Log::error('All plant.id API endpoints failed. Last error: ' . $lastError);
-            
-            // Log the API key status for debugging
-            \Log::info('plant.id API Key configured: ' . (!empty($this->plantIdApiKey) ? 'YES (length: ' . strlen($this->plantIdApiKey) . ')' : 'NO'));
-            \Log::info('plant.id API URL: ' . $this->plantIdApiUrl);
-            
+            $data = $response->json();
+            $suggestions = $data['result']['classification']['suggestions'] ?? [];
+
+            if (!is_array($suggestions) || $suggestions === []) {
+                return [
+                    'success' => false,
+                    'message' => 'No plant identification suggestions were returned',
+                ];
+            }
+
+            $topResult = $suggestions[0] ?? null;
+            if (!is_array($topResult)) {
+                return [
+                    'success' => false,
+                    'message' => 'No plant identification suggestions were returned',
+                ];
+            }
+
+            $details = $topResult['details'] ?? $topResult['plant_details'] ?? [];
+            $details = is_array($details) ? $details : [];
+            $taxonomy = $details['taxonomy'] ?? [];
+            $scientificName = is_array($taxonomy)
+                ? ($taxonomy['scientific_name'] ?? $taxonomy['scientificName'] ?? null)
+                : (is_string($taxonomy) ? $taxonomy : null);
+            $commonNames = $details['common_names'] ?? [];
+
+            if (!$scientificName && is_array($taxonomy) && isset($taxonomy['genus'], $taxonomy['species'])) {
+                $scientificName = $taxonomy['genus'].' '.$taxonomy['species'];
+            }
+
             return [
-                'success' => false,
-                'message' => 'Plant identification failed - the plant.id API key appears to be invalid. Please verify your PLANT_ID_API_KEY in the .env file. Error: ' . $lastError
+                'success' => true,
+                'plant_name' => (is_array($commonNames) ? ($commonNames[0] ?? null) : null)
+                    ?? $topResult['plant_name']
+                    ?? 'Unknown Plant',
+                'scientific_name' => $scientificName,
+                'confidence' => $topResult['probability'] ?? 0.5,
+                'source' => 'plant.id',
             ];
 
         } catch (\Exception $e) {
-            \Log::error('Plant identification exception: ' . $e->getMessage());
+            \Log::error('Plant identification exception: '.$e->getMessage());
             
             return [
                 'success' => false,
-                'message' => 'Plant identification service error: ' . $e->getMessage()
+                'message' => 'Plant identification service error: '.$e->getMessage()
             ];
         }
     }

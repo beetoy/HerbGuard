@@ -30,7 +30,7 @@ function successfulPlantIdResponse(): array
                 'suggestions' => [[
                     'plant_name' => 'Test plant',
                     'probability' => 0.9,
-                    'plant_details' => [
+                    'details' => [
                         'common_names' => ['Test plant'],
                         'taxonomy' => ['scientific_name' => 'Testus plantus'],
                     ],
@@ -43,12 +43,22 @@ function successfulPlantIdResponse(): array
 test('scanner stores successful uploads on the configured private disk', function () {
     useS3PrivateStorage();
     config(['services.plant_id.api_key' => 'test-key']);
+    config(['services.plant_id.api_url' => 'https://plant.example.test/v3/identification']);
     Http::fake(['*' => Http::response(successfulPlantIdResponse(), 200)]);
 
     $response = $this->actingAs(User::factory()->create())
         ->post(route('herbal-scanner.upload'), ['image' => validPlantImage()]);
 
-    $response->assertOk()->assertJsonPath('success', true);
+    $response->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('scanned_name', 'Test plant')
+        ->assertJsonPath('confidence', 0.9);
+    Http::assertSent(function (\Illuminate\Http\Client\Request $request) {
+        return $request->url() === 'https://plant.example.test/v3/identification'
+            && $request->hasHeader('Api-Key', 'test-key')
+            && str_starts_with($request['images'][0], 'data:image/png;base64,')
+            && $request['similar_images'] === true;
+    });
     $scan = Scan::firstOrFail();
 
     Storage::disk('s3')->assertExists($scan->image_path);
