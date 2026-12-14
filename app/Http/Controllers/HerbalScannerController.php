@@ -56,8 +56,10 @@ class HerbalScannerController extends Controller
                     \Log::error('Scanner S3 configuration status', [
                         'key_configured' => (bool) config('filesystems.disks.s3.key'),
                         'secret_configured' => (bool) config('filesystems.disks.s3.secret'),
-                        'key_in_process_environment' => $this->environmentVariableIsSet('AWS_ACCESS_KEY_ID'),
-                        'secret_in_process_environment' => $this->environmentVariableIsSet('AWS_SECRET_ACCESS_KEY'),
+                        'key_in_process_environment' => $this->environmentVariableIsSet('B2_KEY_ID')
+                            || $this->environmentVariableIsSet('AWS_ACCESS_KEY_ID'),
+                        'secret_in_process_environment' => $this->environmentVariableIsSet('B2_APPLICATION_KEY')
+                            || $this->environmentVariableIsSet('AWS_SECRET_ACCESS_KEY'),
                         'bucket_configured' => (bool) config('filesystems.disks.s3.bucket'),
                         'region_configured' => (bool) config('filesystems.disks.s3.region'),
                         'endpoint_configured' => (bool) config('filesystems.disks.s3.endpoint'),
