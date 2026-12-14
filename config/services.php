@@ -51,7 +51,7 @@ return [
 
     'plant_id' => [
         'api_key' => env('PLANT_ID_API_KEY'),
-        'api_url' => env('PLANT_ID_API_URL', 'https://api.plant.id/v3/identify'),
+        'api_url' => env('PLANT_ID_API_URL', 'https://plant.id/api/v3/identification'),
     ],
 
     'gemini' => [
