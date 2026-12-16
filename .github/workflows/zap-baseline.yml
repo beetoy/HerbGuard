@@ -1,0 +1,37 @@
+name: OWASP ZAP Baseline
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zap-baseline:
+    name: Scan HerbGuard staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Create report directory
+        run: mkdir -p reports
+
+      - name: Run OWASP ZAP baseline scan
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/reports:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+            -t https://herb-guard-iota.vercel.app/ \
+            -m 1 \
+            -I \
+            -r zap-baseline-report.html \
+            -w zap-baseline-report.md \
+            -J zap-baseline-report.json
+
+      - name: Upload ZAP reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: herbguard-zap-baseline-${{ github.run_number }}
+          path: reports/zap-baseline-report.*
+          if-no-files-found: error
+          retention-days: 30
