@@ -116,7 +116,7 @@
         </div>
     </main>
 
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         window.herbalIntakeRoute = "{{ route('herbal-intake') }}";
     </script>
     <script src="{{ asset('js/Herbal_Scan_History.js') }}"></script>

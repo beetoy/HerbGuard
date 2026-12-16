@@ -16,7 +16,7 @@
 
 @once
     @push('scripts')
-        <script>
+        <script nonce="{{ request()->attributes->get('csp_nonce') }}">
             (function () {
                 const icons = { success: '✓', error: '!', warning: '!', info: 'i' };
 

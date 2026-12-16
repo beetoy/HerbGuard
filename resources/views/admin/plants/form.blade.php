@@ -172,7 +172,7 @@
 @endsection
 
 @push('scripts')
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         document.addEventListener('DOMContentLoaded', function () {
             const list = document.getElementById('uses-list');
             const addButton = document.getElementById('add-use');

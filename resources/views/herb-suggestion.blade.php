@@ -62,7 +62,7 @@
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         const allPlants = @json($plants);
         const symptomSearch = document.getElementById('symptom-search');
         const suggestionsContainer = document.getElementById('suggestion-results');

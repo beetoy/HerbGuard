@@ -87,7 +87,7 @@
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         let allPlants = @json($plants);
         let filteredPlants = [...allPlants];
         let currentPage = 1;

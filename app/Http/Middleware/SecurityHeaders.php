@@ -11,12 +11,14 @@ class SecurityHeaders
     /**
      * Add browser security headers to every application response.
      *
-     * The current Blade views contain inline scripts and styles, so the CSP
-     * allows those while restricting resources to this site and the font hosts
-     * already used by the layouts.
+     * Inline scripts must carry the per-response nonce set here. Styles retain
+     * their existing policy until they can be migrated to stylesheets.
      */
     public function handle(Request $request, Closure $next): Response
     {
+        $nonce = base64_encode(random_bytes(16));
+        $request->attributes->set('csp_nonce', $nonce);
+
         /** @var Response $response */
         $response = $next($request);
 
@@ -27,7 +29,7 @@ class SecurityHeaders
                 "form-action 'self'; " .
                 "frame-ancestors 'none'; " .
                 "object-src 'none'; " .
-                "script-src 'self' 'unsafe-inline'; " .
+                "script-src 'self' 'nonce-{$nonce}'; " .
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " .
                 "font-src 'self' data: https://fonts.gstatic.com; " .
                 "img-src 'self' data: blob:; " .

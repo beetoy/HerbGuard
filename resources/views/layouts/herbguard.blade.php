@@ -25,7 +25,7 @@
 <body class="{{ (isset($user) ? ($user->theme ?? 'dark') : (auth()->check() ? (auth()->user()->theme ?? 'dark') : 'dark')) }}">
     @yield('content')
 
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         document.addEventListener('DOMContentLoaded', function() {
             // Logout Modal Handling
             const logoutBtn = document.getElementById('logout-btn');
