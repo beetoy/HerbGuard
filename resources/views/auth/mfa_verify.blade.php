@@ -38,7 +38,7 @@
             </div>
         <div id="mfa-login-message" class="mfa-login-message"></div>
     </form>
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         document.addEventListener('DOMContentLoaded', function() {
             const resendBtn = document.getElementById('resend-otp');
             const mfaMessage = document.getElementById('mfa-login-message');

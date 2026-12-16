@@ -228,7 +228,7 @@
         </div>
     </main>
 
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         // Define routes as global variables for use in Herbal_Scanner.js
         window.scannerRoutes = {
             upload: '{{ route("herbal-scanner.upload") }}',

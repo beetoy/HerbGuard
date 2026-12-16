@@ -141,7 +141,7 @@
             </div>
     </main>
 
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         document.addEventListener('DOMContentLoaded', function() {
             document.querySelectorAll('[data-toggle-modal]').forEach(btn => {
                 btn.addEventListener('click', function() {

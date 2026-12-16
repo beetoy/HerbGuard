@@ -134,7 +134,7 @@
     </div>
 </nav>
 
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
     (function () {
         const sidebar = document.getElementById('sidebar');
         const body = document.body;
@@ -176,7 +176,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
     document.addEventListener('DOMContentLoaded', function() {
         const logoutBtn = document.getElementById('logout-btn');
         const logoutForm = document.getElementById('logout-form');
